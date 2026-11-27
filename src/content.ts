@@ -1,4 +1,7 @@
-/** The words and pictures. The studio and its clients are invented. */
+/**
+ * The words and pictures. The studio and its clients are invented, and the
+ * pictures are screens drawn for them in design/screens.html.
+ */
 
 export const sections = [
   { panel: 1, name: "Services" },
@@ -31,42 +34,42 @@ export const services = [
 export const work = [
   {
     image: "img/work-ledger.jpg",
-    alt: "A dark analytics dashboard with latency histograms",
+    alt: "Ledger's overview screen: settled volume, a latency histogram and recent payments",
     name: "Ledger",
     client: "Payments analytics for Norrvik Bank",
     year: "2026"
   },
   {
     image: "img/work-tide.jpg",
-    alt: "A hand holding a phone showing a weather app",
+    alt: "Tide's forecast screen: wave height, a tide curve and a small craft warning",
     name: "Tide",
     client: "Marine forecasts for Kustwacht crews",
     year: "2025"
   },
   {
     image: "img/work-fieldbook.jpg",
-    alt: "A laptop showing a sales dashboard",
+    alt: "Fieldbook's parcel map with a sowing and harvest timeline",
     name: "Fieldbook",
     client: "Crop planning for Aardig Farms",
     year: "2025"
   },
   {
     image: "img/work-relay.jpg",
-    alt: "A laptop in the dark showing source code",
+    alt: "Relay's route map with a list of late and on-time trucks",
     name: "Relay",
     client: "Dispatch engine for Vlot Logistics",
     year: "2024"
   },
   {
     image: "img/work-harbor.jpg",
-    alt: "A phone home screen, close up",
+    alt: "Harbor's weekly berth schedule",
     name: "Harbor",
     client: "Berth booking for Port of Maas",
     year: "2024"
   },
   {
     image: "img/work-nocturne.jpg",
-    alt: "A half-open laptop glowing in a dark room",
+    alt: "Nocturne's month of night shifts, with one shift still open",
     name: "Nocturne",
     client: "Night-shift rostering for Sint Lucas",
     year: "2023"
@@ -97,10 +100,10 @@ export const steps = [
 ] as const
 
 export const deck = [
-  { image: "img/studio-table.jpg", alt: "Four people working on laptops at a wooden table" },
-  { image: "img/studio-review.jpg", alt: "A design review in a brick-walled room" },
-  { image: "img/studio-sketch.jpg", alt: "A hand sketching wireframes on paper" },
-  { image: "img/studio-desk.jpg", alt: "A laptop and a white chair at a dark wooden desk" }
+  { image: "img/studio-editor.jpg", alt: "A code editor open on a route re-planning function" },
+  { image: "img/studio-tests.jpg", alt: "A terminal showing 135 passing tests, a build and a deploy" },
+  { image: "img/studio-review.jpg", alt: "An approved pull request with its diff and a review comment" },
+  { image: "img/studio-system.jpg", alt: "A design system sheet: colours, buttons, fields and type sizes" }
 ] as const
 
 export const facts = [

@@ -1,0 +1,165 @@
+<!doctype html>
+<!-- The pictures on the site: product screens for the invented projects, and four
+     views of the work itself. Each .screen is 720 x 900, plus a margin, and is saved to
+     public/img/<id>.jpg by design/shoot.cjs. -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Archivo; src: url(../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #000; display: grid; gap: 140px; padding: 80px; font-family: Archivo, sans-serif; }
+  /* The outline is a margin of the screen's own ground. The site's frames crop into it. */
+  .screen { outline: 56px solid var(--bg); width: 720px; height: 900px; overflow: hidden; position: relative; color: var(--fg); background: var(--bg); font-size: 15px; line-height: 1.35; }
+  .mono { font-family: "DejaVu Sans Mono", ui-monospace, Menlo, monospace; }
+  .dim { color: var(--dim); } .acc { color: var(--acc); }
+  .row { display: flex; align-items: center; } .between { justify-content: space-between; }
+  .pad { padding: 30px 34px; }
+  h4 { font-size: 30px; font-stretch: 112%; font-weight: 650; letter-spacing: -.02em; }
+  .big { font-size: 96px; font-stretch: 112%; font-weight: 650; letter-spacing: -.03em; line-height: .95; }
+  .label { font-size: 13px; color: var(--dim); }
+  .line { height: 1px; background: var(--rule); }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--rule); }
+  .chip.on { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+  .bar { height: 46px; border-bottom: 1px solid var(--rule); padding: 0 22px; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } td { padding: 11px 0; border-top: 1px solid var(--rule); } td:last-child { text-align: right; }
+  svg { display: block; }
+  pre { font-size: 14.5px; line-height: 1.62; }
+  .k { color: #8fa4ff; } .s { color: #d9b77a; } .c { color: #6b7280; } .f { color: #9ad6c1; } .n { color: #e39a8b; }
+</style>
+<body>
+<script>
+const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(42);
+const path = (n, w, h, f) => Array.from({ length: n }, (_, i) => `${i ? 'L' : 'M'}${(i / (n - 1) * w).toFixed(1)} ${(h - f(i / (n - 1)) * h).toFixed(1)}`).join(' ');
+const screen = (id, vars, html) => document.body.insertAdjacentHTML('beforeend', `<div class="screen" id="${id}" style="${vars}">${html}</div>`);
+
+// Ledger: payments analytics
+screen('work-ledger', '--bg:#0b1014;--fg:#e6ebee;--dim:#73818c;--acc:#3fd0b6;--rule:#1d2830', `
+  <div class="row"><div style="width:150px;height:900px;border-right:1px solid var(--rule);padding:30px 22px">
+    <div style="font-weight:700;font-stretch:125%;font-size:19px">Ledger</div>
+    <div style="margin-top:44px;display:grid;gap:16px" class="label"><span style="color:var(--fg)">Overview</span><span>Payments</span><span>Disputes</span><span>Payouts</span><span>Latency</span><span>Reports</span></div></div>
+  <div style="flex:1;padding:30px 30px 0">
+    <div class="row between"><div><div class="label">Settled today</div><div class="big" style="font-size:66px">€4.82m</div></div><span class="chip on">Live</span></div>
+    <div class="row" style="gap:26px;margin:22px 0 26px"><div><div class="label">Authorised</div><h4>98.4%</h4></div><div><div class="label">Median latency</div><h4>212 ms</h4></div><div><div class="label">Disputes</div><h4>0.07%</h4></div></div>
+    <svg width="510" height="240"><path d="${path(60, 510, 240, t => .25 + .5 * t + .12 * Math.sin(t * 19) + .05 * rnd())} L510 240 L0 240Z" fill="#3fd0b6" opacity=".14"/><path d="${path(60, 510, 240, t => .25 + .5 * t + .12 * Math.sin(t * 19) + .05 * rnd())}" fill="none" stroke="#3fd0b6" stroke-width="2"/><path d="${path(60, 510, 240, t => .2 + .35 * t + .08 * Math.cos(t * 13))}" fill="none" stroke="#73818c" stroke-width="1.5" stroke-dasharray="4 5"/></svg>
+    <div style="display:flex;align-items:flex-end;gap:5px;height:110px;margin:26px 0 22px">${Array.from({ length: 34 }, (_, i) => `<div style="flex:1;height:${Math.round(100 * Math.exp(-(((i - 9) / 7) ** 2)) + 6 + 10 * rnd())}%;background:${i === 9 ? '#3fd0b6' : '#24323c'}"></div>`).join('')}</div>
+    <table>${[['Norrvik Bank', 'SEPA instant', '€18,240.00'], ['Aardig Farms', 'Card', '€2,115.40'], ['Vlot Logistics', 'iDEAL', '€9,870.00'], ['Port of Maas', 'SEPA', '€41,300.00'], ['Sint Lucas', 'Card', '€640.25']].map(r => `<tr><td>${r[0]}</td><td class="dim">${r[1]}</td><td class="mono">${r[2]}</td></tr>`).join('')}</table>
+  </div></div>`);
+
+// Tide: marine forecast
+screen('work-tide', '--bg:#07182b;--fg:#eaf2f8;--dim:#7d95ab;--acc:#7cc4ff;--rule:#16304a', `
+  <div class="pad"><div class="row between label"><span>Hoek van Holland</span><span>Thu 06:40</span></div>
+  <div style="margin-top:56px" class="label">Wave height</div><div class="big" style="font-size:150px">1.8<span style="font-size:56px" class="dim"> m</span></div>
+  <div class="row" style="gap:34px;margin-top:18px"><div><div class="label">Wind</div><h4>SW 6</h4></div><div><div class="label">Period</div><h4>7 s</h4></div><div><div class="label">Visibility</div><h4>9 km</h4></div></div></div>
+  <svg width="720" height="260" style="margin-top:22px"><path d="${path(80, 720, 260, t => .5 + .36 * Math.sin(t * 11 - 1))} L720 260 L0 260Z" fill="#7cc4ff" opacity=".16"/><path d="${path(80, 720, 260, t => .5 + .36 * Math.sin(t * 11 - 1))}" fill="none" stroke="#7cc4ff" stroke-width="2.5"/><line x1="250" x2="250" y1="0" y2="260" stroke="#eaf2f8" stroke-dasharray="3 5"/><circle cx="250" cy="${(260 - (.5 + .36 * Math.sin(250 / 720 * 11 - 1)) * 260).toFixed(0)}" r="7" fill="#eaf2f8"/></svg>
+  <div class="pad" style="padding-top:20px"><table>${[['High water', '09:12', '2.1 m'], ['Low water', '15:31', '0.3 m'], ['High water', '21:40', '1.9 m']].map(r => `<tr><td>${r[0]}</td><td class="dim">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>
+  <div style="margin-top:20px;padding:16px 18px;border:1px solid var(--acc);border-radius:12px" class="row between"><span>Small craft warning from 14:00</span><span class="acc">Details</span></div></div>`);
+
+// Fieldbook: crop planning
+screen('work-fieldbook', '--bg:#10140d;--fg:#eef0e6;--dim:#8b927c;--acc:#b9d36a;--rule:#252b1e', `
+  <div class="pad"><div class="row between"><h4>Polder Noord</h4><span class="chip">Season 2026</span></div><div class="label" style="margin-top:6px">214 hectares in 31 parcels</div></div>
+  <svg width="720" height="430" viewBox="0 0 720 430">${Array.from({ length: 31 }, (_, i) => { const c = i % 7, r = Math.floor(i / 7), x = 34 + c * 94 + (r % 2) * 14, y = 6 + r * 86, w = 80 + 14 * rnd(), h = 72; const col = ['#b9d36a', '#6f8f3a', '#d7c36a', '#3d4a2c', '#8fae4e'][Math.floor(rnd() * 5)]; return `<path d="M${x} ${y + 6 * rnd()} L${x + w} ${y} L${x + w - 6 * rnd()} ${y + h} L${x + 4} ${y + h - 5 * rnd()}Z" fill="${col}" opacity="${i === 10 ? 1 : .78}" ${i === 10 ? 'stroke="#eef0e6" stroke-width="3"' : ''}/>`; }).join('')}</svg>
+  <div class="pad" style="padding-top:20px"><div class="row between"><div><div class="label">Parcel 11</div><h4>Winter wheat</h4></div><div style="text-align:right"><div class="label">Expected yield</div><h4 class="acc">9.2 t/ha</h4></div></div>
+  <div style="margin-top:24px;display:grid;gap:12px">${[['Sow', 8, 14], ['Fertilise', 26, 10], ['Spray', 44, 8], ['Harvest', 70, 16]].map(r => `<div class="row" style="gap:14px"><span class="label" style="width:70px">${r[0]}</span><div style="flex:1;height:16px;background:var(--rule);position:relative"><div style="position:absolute;left:${r[1]}%;width:${r[2]}%;top:0;bottom:0;background:var(--acc)"></div></div></div>`).join('')}</div>
+  <div class="row between label" style="margin:10px 0 0 84px"><span>Oct</span><span>Jan</span><span>Apr</span><span>Jul</span><span>Sep</span></div></div>`);
+
+// Relay: dispatch
+screen('work-relay', '--bg:#0d0f16;--fg:#e9eaf2;--dim:#7c8098;--acc:#ff9d5c;--rule:#1f2233', `
+  <svg width="720" height="520" viewBox="0 0 720 520" style="background:#10131d">${Array.from({ length: 16 }, (_, i) => `<line x1="${i * 48}" x2="${i * 48 + 60}" y1="0" y2="520" stroke="#1a1e2e"/><line x1="0" x2="720" y1="${i * 36}" y2="${i * 36 + 30}" stroke="#1a1e2e"/>`).join('')}
+    <path d="M40 470 C160 420 150 300 270 280 S420 300 470 190 S600 120 690 60" fill="none" stroke="#ff9d5c" stroke-width="4"/><path d="M60 80 C180 120 220 220 270 280 S380 400 520 430 S640 440 700 480" fill="none" stroke="#7c8098" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/><path d="M270 280 C300 200 380 120 420 40" fill="none" stroke="#5b6cff" stroke-width="3"/>
+    ${[[40, 470], [270, 280], [470, 190], [690, 60], [520, 430], [420, 40]].map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === 1 ? 11 : 7}" fill="${i === 1 ? '#ff9d5c' : '#0d0f16'}" stroke="#e9eaf2" stroke-width="2"/>`).join('')}</svg>
+  <div class="pad" style="padding-top:22px"><div class="row between"><h4>14 routes, 3 late</h4><span class="chip on">Re-plan</span></div>
+  <table style="margin-top:16px">${[['VL-204', 'Rotterdam to Venlo', 'On time', ''], ['VL-117', 'Moerdijk to Gent', '+18 min', 'acc'], ['VL-093', 'Tilburg to Duisburg', 'On time', ''], ['VL-310', 'Breda to Antwerp', '+42 min', 'acc'], ['VL-058', 'Dordrecht to Zwolle', 'Loading', 'dim']].map(r => `<tr><td class="mono">${r[0]}</td><td class="dim">${r[1]}</td><td class="${r[3]}">${r[2]}</td></tr>`).join('')}</table></div>`);
+
+// Harbor: berth booking
+screen('work-harbor', '--bg:#0f1213;--fg:#edf0ef;--dim:#7f8a88;--acc:#f2c14e;--rule:#222829', `
+  <div class="pad"><div class="row between"><h4>Berths, week 47</h4><div class="row" style="gap:8px"><span class="chip">Day</span><span class="chip on">Week</span></div></div>
+  <div class="row label" style="margin:30px 0 8px 76px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span style="flex:1">${d}</span>`).join('')}</div>
+  ${Array.from({ length: 9 }, (_, i) => { let x = 4 * rnd(), out = ''; while (x < 92) { const w = 10 + 22 * rnd(); const hot = rnd() > .72; out += `<div style="position:absolute;left:${x}%;width:${Math.min(w, 98 - x)}%;top:8px;bottom:8px;background:${hot ? '#f2c14e' : '#2a3233'};color:${hot ? '#0f1213' : '#edf0ef'};font-size:12px;padding:9px 10px;white-space:nowrap;overflow:hidden">${['MV Astrid', 'Noordzee II', 'Hanne K', 'Stella Maris', 'Vliestroom', 'Kaap Hoorn'][Math.floor(rnd() * 6)]}</div>`; x += w + 2 + 8 * rnd(); } return `<div class="row" style="border-top:1px solid var(--rule)"><span class="label mono" style="width:76px">B-0${i + 1}</span><div style="flex:1;height:58px;position:relative">${out}</div></div>`; }).join('')}
+  <div class="line"></div><div class="row between" style="margin-top:26px"><div><div class="label">Occupancy</div><h4>81%</h4></div><div><div class="label">Waiting at anchor</div><h4 class="acc">2 ships</h4></div><div><div class="label">Next free</div><h4>B-04, 14:00</h4></div></div></div>`);
+
+// Nocturne: rostering
+screen('work-nocturne', '--bg:#120f1a;--fg:#eeeaf6;--dim:#8a829e;--acc:#b79cff;--rule:#241f33', `
+  <div class="pad"><div class="row between"><h4>Night shifts, ward C4</h4><span class="chip">November</span></div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:30px" class="label">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px">${Array.from({ length: 35 }, (_, i) => { const d = i - 5, v = rnd(); const col = d < 1 || d > 30 ? 'transparent' : v > .8 ? '#b79cff' : v > .45 ? '#5a4a8a' : '#241f33'; return `<div style="aspect-ratio:1;background:${col};padding:8px;font-size:13px;color:${v > .8 ? '#120f1a' : '#eeeaf6'};${d === 19 ? 'outline:2px solid #eeeaf6;outline-offset:2px' : ''}">${d >= 1 && d <= 30 ? d : ''}</div>`; }).join('')}</div>
+  <div class="row" style="gap:18px;margin-top:18px" class="label"><span class="label">Covered</span><span class="label" style="color:#b79cff">One short</span></div>
+  <table style="margin-top:20px">${[['A. de Vries', '22:00 to 07:00', 'Confirmed'], ['S. Bakker', '22:00 to 07:00', 'Confirmed'], ['Open shift', '23:00 to 07:00', 'Offer to 4 nurses']].map((r, i) => `<tr><td>${r[0]}</td><td class="dim">${r[1]}</td><td class="${i === 2 ? 'acc' : ''}">${r[2]}</td></tr>`).join('')}</table></div>`);
+
+// The work itself: an editor, a test run, a review, a component sheet
+screen('studio-editor', '--bg:#0e1012;--fg:#d7dae0;--dim:#6b7280;--acc:#6b84ff;--rule:#1c2026', `
+  <div class="bar row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label mono" style="margin-left:14px;color:var(--fg)">dispatch/replan.ts</span><span class="label mono" style="margin-left:18px">route.ts</span><span class="label mono" style="margin-left:18px">replan.test.ts</span></div>
+  <pre class="mono" style="padding:26px 30px"><span class="c">// Re-plan only the routes a delay actually touches.</span>
+<span class="k">export const</span> <span class="f">replan</span> = (
+  routes: <span class="n">ReadonlyArray</span>&lt;<span class="n">Route</span>&gt;,
+  delay: <span class="n">Delay</span>
+) =&gt;
+  <span class="n">Effect</span>.<span class="f">gen</span>(<span class="k">function</span>*() {
+    <span class="k">const</span> solver = <span class="k">yield</span>* <span class="n">Solver</span>
+    <span class="k">const</span> touched = routes.<span class="f">filter</span>((route) =&gt;
+      route.stops.<span class="f">some</span>((stop) =&gt;
+        stop.depot === delay.depot &&
+        stop.eta &gt; delay.from
+      )
+    )
+    <span class="k">if</span> (touched.length === <span class="s">0</span>) <span class="k">return</span> routes
+
+    <span class="k">const</span> next = <span class="k">yield</span>* solver.<span class="f">solve</span>(touched, {
+      budget: <span class="s">"400 millis"</span>,
+      keep: <span class="s">"driver"</span>
+    })
+    <span class="k">yield</span>* <span class="n">Effect</span>.<span class="f">logInfo</span>(<span class="s">"replanned"</span>, {
+      routes: touched.length,
+      saved: <span class="f">minutesSaved</span>(touched, next)
+    })
+    <span class="k">return</span> <span class="f">merge</span>(routes, next)
+  }).<span class="f">pipe</span>(
+    <span class="n">Effect</span>.<span class="f">withSpan</span>(<span class="s">"dispatch.replan"</span>),
+    <span class="n">Effect</span>.<span class="f">timeout</span>(<span class="s">"2 seconds"</span>)
+  )</pre>`);
+
+screen('studio-tests', '--bg:#08090a;--fg:#cfd3d8;--dim:#6b7280;--acc:#6fd08c;--rule:#1c2026', `
+  <div class="bar row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label mono" style="margin-left:14px">pnpm test</span></div>
+  <pre class="mono" style="padding:26px 30px"><span class="c">$</span> pnpm test
+
+ <span class="acc">✓</span> dispatch/replan.test.ts <span class="c">(14)</span>
+ <span class="acc">✓</span> dispatch/route.test.ts <span class="c">(22)</span>
+ <span class="acc">✓</span> berths/booking.story.test.ts <span class="c">(9)</span>
+ <span class="acc">✓</span> berths/week.scene.test.ts <span class="c">(11)</span>
+ <span class="acc">✓</span> roster/cover.test.ts <span class="c">(17)</span>
+ <span class="acc">✓</span> roster/offer.story.test.ts <span class="c">(8)</span>
+ <span class="acc">✓</span> payments/settle.test.ts <span class="c">(31)</span>
+ <span class="acc">✓</span> payments/latency.test.ts <span class="c">(6)</span>
+ <span class="acc">✓</span> forecast/tide.test.ts <span class="c">(12)</span>
+ <span class="acc">✓</span> forecast/warning.scene.test.ts <span class="c">(5)</span>
+
+ Test Files  <span class="acc">10 passed</span> (10)
+      Tests  <span class="acc">135 passed</span> (135)
+   Duration  2.41s
+
+<span class="c">$</span> pnpm build
+ <span class="acc">✓</span> 412 modules transformed
+ <span class="acc">✓</span> built in 1.9s
+
+<span class="c">$</span> git push
+ main → release/2026-47  <span class="acc">deployed</span>
+<span class="c">$</span> <span style="background:#cfd3d8;color:#08090a"> </span></pre>`);
+
+screen('studio-review', '--bg:#0f1115;--fg:#dfe2e8;--dim:#7a8190;--acc:#6b84ff;--rule:#1f232b', `
+  <div class="pad" style="padding-bottom:18px"><div class="label mono">#482</div><h4 style="margin-top:6px">Re-plan only the routes a delay touches</h4>
+  <div class="row" style="gap:10px;margin-top:14px"><span class="chip on">Approved</span><span class="chip">3 files</span><span class="chip mono">+41 −118</span></div></div>
+  <div class="line"></div>
+  <pre class="mono" style="font-size:13.5px;line-height:1.75">${[[' ', 'export const replan = (routes, delay) =>'], ['-', '  solver.solve(routes, { budget: "2 seconds" })'], ['+', '  Effect.gen(function*() {'], ['+', '    const touched = routes.filter(touches(delay))'], ['+', '    if (touched.length === 0) return routes'], ['+', '    const next = yield* solver.solve(touched, {'], ['+', '      budget: "400 millis",'], ['+', '      keep: "driver"'], ['+', '    })'], ['+', '    return merge(routes, next)'], ['+', '  })'], [' ', ''], ['-', 'const everything = (routes) => routes'], [' ', 'const touches = (delay) => (route) =>']].map(r => `<div style="padding:0 30px;background:${r[0] === '+' ? '#12261b' : r[0] === '-' ? '#2a1517' : 'transparent'};color:${r[0] === '+' ? '#9be0b0' : r[0] === '-' ? '#e79a9a' : '#dfe2e8'}">${r[0]} ${r[1].replace(/</g, '&lt;') || ' '}</div>`).join('')}</pre>
+  <div class="pad" style="padding-top:22px"><div style="border:1px solid var(--rule);padding:16px 18px"><div class="label">Review, line 6</div><p style="margin-top:6px">400 ms is under the dispatcher's patience. Median re-plan in staging went from 1.9 s to 0.3 s.</p></div>
+  <div class="row" style="gap:10px;margin-top:16px"><span class="chip" style="border-color:#6fd08c;color:#6fd08c">Checks passed</span><span class="chip">Preview deployed</span></div></div>`);
+
+screen('studio-system', '--bg:#15181c;--fg:#e8e6e0;--dim:#8f949d;--acc:#6b84ff;--rule:#2a2e35', `
+  <div class="pad"><div class="row between"><h4>Components</h4><span class="label mono">v4.2</span></div>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:26px">${['#0e1012', '#15181c', '#2a2e35', '#8f949d', '#e8e6e0', '#6b84ff'].map(c => `<div><div style="aspect-ratio:1;background:${c};border:1px solid var(--rule)"></div><div class="label mono" style="margin-top:6px;font-size:11px">${c}</div></div>`).join('')}</div>
+  <div class="line" style="margin:26px 0"></div>
+  <div class="row" style="gap:12px;flex-wrap:wrap"><span style="padding:12px 22px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:500">Primary</span><span style="padding:12px 22px;border-radius:99px;border:1px solid var(--dim)">Secondary</span><span style="padding:12px 22px;border-radius:99px;background:var(--acc);color:#fff;font-weight:500">Confirm</span><span style="padding:12px 22px;border-radius:99px;border:1px solid var(--rule);color:var(--dim)">Disabled</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px"><div><div class="label">Email</div><div style="margin-top:6px;padding:13px 14px;border:1px solid var(--rule)">name@company.nl</div></div><div><div class="label">Depot</div><div style="margin-top:6px;padding:13px 14px;border:2px solid var(--acc)" class="row between"><span>Moerdijk</span><span class="dim">▾</span></div></div></div>
+  <div class="row" style="gap:22px;margin-top:26px"><div class="row" style="gap:10px"><span style="width:44px;height:24px;border-radius:99px;background:var(--acc);position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span>Notify drivers</div><div class="row" style="gap:10px"><span style="width:20px;height:20px;border:2px solid var(--fg)"></span>Keep driver</div></div>
+  <div class="line" style="margin:26px 0"></div>
+  <div style="font-size:54px;font-stretch:112%;font-weight:650;letter-spacing:-.02em;line-height:1">Display 54</div><div style="font-size:30px;font-weight:500;margin-top:12px">Heading 30</div><div style="margin-top:10px">Body 15. One set of components, in code and in Figma.</div><div class="label" style="margin-top:8px">Caption 13</div>
+  <div class="row" style="gap:8px;margin-top:26px">${[4, 8, 12, 16, 24, 32, 48].map(n => `<div style="text-align:center"><div style="width:${n}px;height:${n}px;background:var(--acc)"></div><div class="label mono" style="font-size:11px;margin-top:6px">${n}</div></div>`).join('')}</div></div>`);
+</script>

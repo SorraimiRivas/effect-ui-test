@@ -5,8 +5,10 @@ A landing page for an invented software studio. The interface is
 [GSAP](https://gsap.com), and the steel part is drawn by
 [three.js](https://threejs.org) on WebGPU. There is no React.
 
-The studio, its clients and its numbers are made up. The photographs are stock
-from Unsplash and stand in for real project work.
+The studio, its clients and its numbers are made up. The pictures are screens
+of the software itself, drawn for those invented projects in
+[`design/screens.html`](design/screens.html). Run `node design/shoot.cjs` to
+render them again into `public/img`.
 
 ## Run it
 
