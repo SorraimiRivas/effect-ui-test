@@ -1,0 +1,27 @@
+{
+  "name": "effect-ui-test",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview",
+    "check": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
+    "@fontsource/stix-two-text": "^5.3.0",
+    "effect": "^4.1.7",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "^4.1.7",
+    "@types/three": "^0.187.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
