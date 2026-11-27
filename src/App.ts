@@ -1,228 +1,445 @@
 /**
- * The page: which system is on show, its numbers, and the controls that
- * change them. Every change is a Message, `update` is the only place the
- * Model changes, and the scene gets the result as props.
+ * The page, in Effect UI. The Model holds what the interface decides: which
+ * work is in view, which photo is on top of the deck, whether the phone menu
+ * is open, where a link wants to travel. Two mounts hand that to the motion:
+ * `Choreograph` runs GSAP over the markup, `RunBackdrop` runs three.js on the
+ * canvas. What they report comes back as Messages.
  */
-import { Head, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
-import { Schema } from "effect"
+import { Component, Head, Mount, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Effect, Queue, Schema, Stream } from "effect"
 import {
-  initialValues,
-  pointChoices,
-  Points,
-  type Settings,
-  type Specimen,
-  SpecimenId,
-  specimenOf,
-  specimens,
-  Speed,
-  speedChoices
-} from "./specimens.ts"
-import { Stage } from "./Stage.ts"
+  CONTACT_PANEL,
+  deck,
+  facts,
+  footer,
+  sections,
+  services,
+  steps,
+  work
+} from "./content.ts"
+import type { StageEvent } from "./motion/choreography.ts"
+import type { Backend } from "./motion/turnedPart.ts"
+
+const DirectionSchema = Schema.Struct({
+  menuOpen: Schema.Boolean,
+  work: Schema.Number,
+  deck: Schema.Number,
+  travel: Schema.Struct({ panel: Schema.Number, count: Schema.Number })
+})
+
+export const Choreograph = Mount.makeStream(
+  "Choreograph",
+  { args: DirectionSchema },
+  (root: HTMLElement, _direction, changes) =>
+    Stream.callback<StageEvent>(Effect.fnUntraced(function*(queue) {
+      const stage = yield* Effect.acquireRelease(
+        Effect.promise(() =>
+          import("./motion/choreography.ts").then((module) =>
+            module.choreograph(root, (event) => {
+              Queue.offerUnsafe(queue, event)
+            })
+          )
+        ),
+        (stage) => Effect.sync(() => stage.dispose())
+      )
+      yield* Stream.runForEach(
+        changes,
+        (direction) => Effect.sync(() => stage.direct(direction))
+      ).pipe(Effect.forkScoped)
+    }))
+)
+
+export const RunBackdrop = Mount.make(
+  "RunBackdrop",
+  {},
+  (canvas: HTMLCanvasElement) =>
+    Effect.gen(function*() {
+      const part = yield* Effect.acquireRelease(
+        Effect.promise(() =>
+          import("./motion/turnedPart.ts")
+            .then((module) => module.createTurnedPart(canvas))
+            .catch(() => undefined)
+        ),
+        (part) => Effect.sync(() => part?.dispose())
+      )
+      return part?.backend ?? ("none" as const)
+    })
+)
 
 export const AppModel = Schema.Struct({
-  specimen: SpecimenId,
-  values: Schema.Array(Schema.Number),
-  points: Points,
-  speed: Speed,
-  running: Schema.Boolean,
-  generation: Schema.Number
+  menuOpen: Schema.Boolean,
+  work: Schema.Number,
+  deck: Schema.Number,
+  panel: Schema.Number,
+  travel: Schema.Struct({ panel: Schema.Number, count: Schema.Number }),
+  renderer: Schema.Literals(["starting", "WebGPU", "WebGL 2", "none"])
 })
 export type AppModel = typeof AppModel.Type
 
 export const AppMessage = UiSchema.TaggedEnum({
-  ChoseSpecimen: { specimen: SpecimenId },
-  ChangedParameter: { index: Schema.Number, value: Schema.Number },
-  ClickedRestoreParameters: {},
-  ChosePoints: { points: Points },
-  ChoseSpeed: { speed: Speed },
-  ClickedTogglePlay: {},
-  ClickedStartOver: {}
+  ClickedSection: { panel: Schema.Number },
+  ClickedMenu: {},
+  ClickedWorkStep: { by: Schema.Number },
+  SettledWork: { index: Schema.Number },
+  ClickedDeckStep: { by: Schema.Number },
+  EnteredPanel: { panel: Schema.Number },
+  StartedBackdrop: { renderer: Schema.Literals(["WebGPU", "WebGL 2", "none"]) }
 })
 
-const settingsOf = (model: AppModel, reducedMotion: boolean): Settings => ({
-  ...model,
-  reducedMotion
-})
+const wrap = (index: number, count: number) => ((index % count) + count) % count
+const clamp = (index: number, count: number) => Math.min(count - 1, Math.max(0, index))
 
-const pointLabels: Record<Points, string> = {
-  65536: "65k",
-  262144: "262k",
-  1048576: "1M"
+const rendererLine = (renderer: AppModel["renderer"]) => {
+  switch (renderer) {
+    case "starting":
+      return "Starting the renderer."
+    case "none":
+      return "The steel part needs WebGPU or WebGL 2, and this browser has neither."
+    default:
+      return `The steel part is turned live by three.js on ${renderer}.`
+  }
 }
-
-const speedLabels: Record<Speed, string> = {
-  0.5: "Half",
-  1: "Normal",
-  2: "Double"
-}
-
-const decimals = (step: number) => step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3
 
 export const App = Html.component({
   name: "App",
-  // Someone who asks for less motion gets a still plate and a Play button.
-  props: Schema.Struct({ reducedMotion: Schema.Boolean }),
   model: AppModel,
   message: AppMessage
 }).make({
-  init: ($) => ({
-    specimen: "lorenz" as const,
-    values: initialValues("lorenz"),
-    points: 262144 as const,
-    speed: 1 as const,
-    running: !$.props.reducedMotion,
-    generation: 0
+  init: () => ({
+    menuOpen: false,
+    work: 0,
+    deck: 0,
+    panel: 0,
+    travel: { panel: 0, count: 0 },
+    renderer: "starting" as const
   }),
   update: {
-    ChoseSpecimen: ($, { specimen }) =>
-      specimen === $.model.specimen
-        ? $.evolve({})
-        : $.evolve({ specimen, values: initialValues(specimen) }),
-    ChangedParameter: ($, { index, value }) =>
+    ClickedSection: ($, { panel }) =>
       $.evolve({
-        values: (values) => values.map((old, i) => (i === index ? value : old))
+        menuOpen: false,
+        travel: { panel, count: $.model.travel.count + 1 }
       }),
-    ClickedRestoreParameters: ($) =>
-      $.evolve({ values: initialValues($.model.specimen) }),
-    ChosePoints: ($, { points }) => $.evolve({ points }),
-    ChoseSpeed: ($, { speed }) => $.evolve({ speed }),
-    ClickedTogglePlay: ($) => $.evolve({ running: (running) => !running }),
-    ClickedStartOver: ($) =>
-      $.evolve({ generation: (generation) => generation + 1 })
+    ClickedMenu: ($) => $.evolve({ menuOpen: (open) => !open }),
+    ClickedWorkStep: ($, { by }) =>
+      $.evolve({ work: (index) => clamp(index + by, work.length) }),
+    SettledWork: ($, { index }) => $.evolve({ work: index }),
+    ClickedDeckStep: ($, { by }) =>
+      $.evolve({ deck: (index) => wrap(index + by, deck.length) }),
+    EnteredPanel: ($, { panel }) => $.evolve({ panel }),
+    StartedBackdrop: ($, { renderer }) => $.evolve({ renderer })
   },
-  subscriptions: () => [
-    HtmlSubscription.shortcuts(
-      specimens.map((specimen, index) => ({
-        key: String(index + 1),
-        message: AppMessage.ChoseSpecimen({ specimen: specimen.id })
-      }))
-    )
-  ],
   head: ({ model }) => [
-    Head.title(`${specimenOf(model.specimen).name} attractor, drawn live`)
+    Head.title(
+      model.panel === 0
+        ? "Lathe, a software studio in Rotterdam"
+        : `${sections.find((section) => section.panel === model.panel)?.name ?? "Contact"} at Lathe`
+    )
   ],
   view: (h, model) => {
-    const specimen = specimenOf(model.specimen)
-    const changed = specimen.parameters.some((parameter, index) =>
-      model.values[index] !== parameter.initial
-    )
+    // ✕ The mark a panel draws before anything else in it appears.
+    const cross = () =>
+      h.svg
+        .class("cross")
+        .attr("data-r", "x")
+        .attr("viewBox", "0 0 24 24")
+        .attr("aria-hidden", "true")
+        .children(
+          h.path.attr("d", "M3 3 21 21"),
+          h.path.attr("d", "M21 3 3 21")
+        )
 
-    const index = h.nav.class("index").attr("aria-label", "Attractors").children(
-      h.ul.children(
-        ...specimens.map((entry) =>
+    // A headline is set line by line, and each line rises out of its own mask.
+    const lines = (...text: ReadonlyArray<string>) =>
+      text.map((line) =>
+        h.span.class("line").children(h.span.attr("data-r", "line").children(line))
+      )
+
+    const sectionLinks = (className: string) =>
+      h.ul.class(className).children(
+        ...sections.map((section) =>
           h.li.children(
             h.button
               .attr("type", "button")
-              .attr("aria-current", entry.id === model.specimen ? "true" : undefined)
-              .on("click", AppMessage.ChoseSpecimen({ specimen: entry.id }))
-              .children(entry.name)
+              .attr("aria-current", model.panel === section.panel ? "true" : undefined)
+              .on("click", AppMessage.ClickedSection({ panel: section.panel }))
+              .children(section.name)
           )
         )
       )
+
+    const stepButton = (label: string, glyph: string, message: typeof AppMessage.Type, off = false) =>
+      h.button
+        .class("step-button")
+        .attr("type", "button")
+        .attr("aria-label", label)
+        .disabled(off)
+        .on("click", message)
+        .children(
+          h.svg.attr("viewBox", "0 0 24 24").attr("aria-hidden", "true").children(
+            h.path.attr("d", glyph)
+          )
+        )
+    const LEFT = "M14 5 7 12l7 7M7 12h13"
+    const RIGHT = "M10 5l7 7-7 7M17 12H4"
+
+    const hero = h.section.class("panel", "panel-hero").attr("data-panel", "0").children(
+      h.div.class("panel-bg"),
+      h.div.class("panel-body").children(
+      h.h1.children(...lines("Software,", "turned to", "tolerance.")),
+      h.p.class("lede").attr("data-r", "fade").children(
+        "Lathe is a twelve-person studio in Rotterdam. We design, build and run web and mobile products for companies that cannot afford a second attempt."
+      ),
+      h.div.class("actions").attr("data-r", "fade").children(
+        h.button
+          .class("button is-solid")
+          .attr("type", "button")
+          .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
+          .children("Start a project"),
+        h.button
+          .class("button")
+          .attr("type", "button")
+          .on("click", AppMessage.ClickedSection({ panel: 2 }))
+          .children("See the work")
+      )
+    )
     )
 
-    const parameter = (
-      { max, min, name, step, symbol }: Specimen["parameters"][number],
-      i: number
-    ) => {
-      const value = model.values[i] ?? min
-      return h.label.class("parameter").children(
-        h.span.class("parameter-symbol").attr("aria-hidden", "true").children(
-          symbol
-        ),
-        h.input
-          .attr("type", "range")
-          .attr("aria-label", `${name}, a parameter of the ${specimen.name} system`)
-          .attr("min", String(min))
-          .attr("max", String(max))
-          .attr("step", String(step))
-          .value(String(value))
-          .on("input", ({ value }) =>
-            AppMessage.ChangedParameter({ index: i, value: Number(value) })),
-        h.output.class("parameter-value").children(value.toFixed(decimals(step)))
-      )
-    }
-
-    const choice = <A extends number>(
-      legend: string,
-      name: string,
-      choices: ReadonlyArray<A>,
-      selected: A,
-      label: (choice: A) => string,
-      message: (choice: A) => typeof AppMessage.Type
-    ) =>
-      h.fieldset.class("choice").children(
-        h.legend.children(legend),
-        h.div.class("choice-options").children(
-          ...choices.map((value) =>
-            h.label.children(
-              h.input
-                .attr("type", "radio")
-                .attr("name", name)
-                .checked(value === selected)
-                .on("change", message(value)),
-              h.span.children(label(value))
+    const servicesPanel = h.section.class("panel", "panel-services").attr("data-panel", "1").children(
+      h.div.class("panel-bg"),
+      h.div.class("panel-body").children(
+      h.div.class("column").children(
+        cross(),
+        h.h2.children(...lines("What we", "take on")),
+        h.ul.class("services").children(
+          ...services.map((service) =>
+            h.li.class("service").children(
+              h.span.class("rule").attr("data-r", "rule"),
+              h.h3.attr("data-r", "fade").children(service.name),
+              h.p.attr("data-r", "fade").children(service.detail)
             )
           )
         )
       )
+    )
+    )
 
-    return h.div.class("plate").children(
-      Stage(h, { props: settingsOf(model, h.props.reducedMotion) }),
-      h.header.class("masthead").children(
-        h.p.class("masthead-title").children("Strange attractors"),
-        index
+    const workPanel = h.section.class("panel", "panel-work").attr("data-panel", "2").children(
+      h.div.class("panel-bg"),
+      h.div.class("panel-body").children(
+      h.div.class("work-head").children(
+        h.div.children(cross(), h.h2.children(...lines("Selected work"))),
+        h.div.class("work-controls").attr("data-r", "fade").children(
+          h.p.class("count").attr("aria-live", "polite").children(
+            h.span.class("count-now").children(String(model.work + 1)),
+            ` of ${work.length}`
+          ),
+          stepButton("Previous project", LEFT, AppMessage.ClickedWorkStep({ by: -1 }), model.work === 0),
+          stepButton(
+            "Next project",
+            RIGHT,
+            AppMessage.ClickedWorkStep({ by: 1 }),
+            model.work === work.length - 1
+          )
+        )
       ),
-      h.main.class("caption").children(
-        h.h1.children(specimen.name),
-        h.p.class("caption-credit").children(specimen.credit),
-        h.div
-          .class("equations")
-          .attr("role", "math")
-          .attr("aria-label", specimen.equations.join("; "))
-          .children(...specimen.equations.map((line) => h.div.children(line))),
-        h.p.class("caption-note").children(specimen.note)
-      ),
-      h.form.class("controls").attr("aria-label", "Controls").children(
-        h.div.class("parameters").children(
-          ...specimen.parameters.map(parameter)
-        ),
-        choice(
-          "Points",
-          "points",
-          pointChoices,
-          model.points,
-          (points) => pointLabels[points],
-          (points) => AppMessage.ChosePoints({ points })
-        ),
-        choice(
-          "Speed",
-          "speed",
-          speedChoices,
-          model.speed,
-          (speed) => speedLabels[speed],
-          (speed) => AppMessage.ChoseSpeed({ speed })
-        ),
-        h.div.class("actions").children(
-          h.button
-            .attr("type", "button")
-            .on("click", AppMessage.ClickedTogglePlay())
-            .children(model.running ? "Pause" : "Play"),
-          h.button
-            .attr("type", "button")
-            .on("click", AppMessage.ClickedStartOver())
-            .children("Start over"),
-          h.button
-            .attr("type", "button")
-            .disabled(!changed)
-            .on("click", AppMessage.ClickedRestoreParameters())
-            .children("Restore values")
-        ),
-        h.p.class("hint").children(
-          "Drag the shape to turn it and scroll to zoom. Keys 1 to 5 change the attractor."
+      h.div.class("work-viewport").children(
+        h.ul.class("work-track").children(
+          ...work.map((project) =>
+            h.li.class("work-card").children(
+              h.div.class("frame").attr("data-r", "card").children(
+                h.img.attr("src", project.image).attr("alt", project.alt).attr("draggable", "false")
+              ),
+              h.div.class("work-caption").attr("data-r", "fade").children(
+                h.h3.children(project.name),
+                h.p.children(project.client),
+                h.p.class("year").children(project.year)
+              )
+            )
+          )
         )
       )
     )
+    )
+
+    const processPanel = h.section.class("panel", "panel-process").attr("data-panel", "3").children(
+      h.div.class("panel-bg"),
+      h.div.class("panel-body").children(
+      h.div.class("column").children(
+        cross(),
+        h.h2.children(...lines("Ten weeks,", "four moves")),
+        h.p.class("lede").attr("data-r", "fade").children(
+          "Every build runs to the same plan, so you always know which week you are in and what arrives on Friday."
+        )
+      ),
+      h.ol.class("steps").children(
+        ...steps.map((step, index) =>
+          h.li.children(
+            h.span.class("rule").attr("data-r", "rule"),
+            h.p.class("step-number").attr("data-r", "fade").children(String(index + 1)),
+            h.h3.attr("data-r", "fade").children(step.name),
+            h.p.class("step-when").attr("data-r", "fade").children(step.when),
+            h.p.attr("data-r", "fade").children(step.detail)
+          )
+        )
+      )
+    )
+    )
+
+    const studioPanel = h.section.class("panel", "panel-studio").attr("data-panel", "4").children(
+      h.div.class("panel-bg"),
+      h.div.class("panel-body").children(
+      h.div.class("column").children(
+        cross(),
+        h.h2.children(...lines("One room,", "twelve people")),
+        h.p.class("lede").attr("data-r", "fade").children(
+          "No account managers and no handoffs. The people in the first meeting are the people who write the code."
+        ),
+        h.dl.class("facts").children(
+          ...facts.map((fact) =>
+            h.div.children(
+              h.span.class("rule").attr("data-r", "rule"),
+              h.dt.attr("data-r", "fade").children(fact.figure),
+              h.dd.attr("data-r", "fade").children(fact.label)
+            )
+          )
+        )
+      ),
+      h.div.class("deck").attr("data-r", "fade").children(
+        h.div.class("deck-cards").children(
+          ...deck.map((photo) =>
+            h.div.class("deck-card").children(
+              h.img.attr("src", photo.image).attr("alt", photo.alt).attr("draggable", "false")
+            )
+          )
+        ),
+        h.div.class("deck-controls").children(
+          h.p.class("count").attr("aria-live", "polite").children(
+            h.span.class("count-now").children(String(model.deck + 1)),
+            ` of ${deck.length}`
+          ),
+          stepButton("Previous photo", LEFT, AppMessage.ClickedDeckStep({ by: -1 })),
+          stepButton("Next photo", RIGHT, AppMessage.ClickedDeckStep({ by: 1 }))
+        )
+      )
+    )
+    )
+
+    const contactPanel = h.section.class("panel", "panel-contact").attr("data-panel", "5").children(
+      h.div.class("panel-bg"),
+      h.div.class("panel-body").children(
+      h.div.class("contact").children(
+        cross(),
+        h.h2.children(...lines("Have something", "that has to work?")),
+        h.p.class("lede").attr("data-r", "fade").children(
+          "Tell us what it is and when it is due. You will hear back from an engineer within one working day."
+        ),
+        h.a.class("button is-solid").attr("href", "mailto:hello@lathe.studio").attr("data-r", "fade").children(
+          "hello@lathe.studio"
+        )
+      ),
+      h.footer.class("foot").children(
+        h.div.class("foot-columns").children(
+          ...footer.map((column) =>
+            h.div.children(
+              h.span.class("rule").attr("data-r", "rule"),
+              h.h3.attr("data-r", "fade").children(column.heading),
+              ...column.lines.map((line) => h.p.attr("data-r", "fade").children(line))
+            )
+          ),
+          h.div.children(
+            h.span.class("rule").attr("data-r", "rule"),
+            h.h3.attr("data-r", "fade").children("Colophon"),
+            h.p.attr("role", "status").attr("data-r", "fade").children(rendererLine(model.renderer)),
+            h.p.attr("data-r", "fade").children("© 2026 Lathe Studio B.V.")
+          )
+        ),
+        h.p.class("wordmark").attr("aria-hidden", "true").children(
+          ..."Lathe".split("").map((letter) =>
+            h.span.class("line").children(h.span.attr("data-r", "char").children(letter))
+          )
+        )
+      )
+    )
+    )
+
+    // The drawn route, as a rail: a cross for each panel, a circle for each iris.
+    const rail = h.div.class("rail").attr("aria-hidden", "true").children(
+      h.span.class("rail-line").children(h.span.class("rail-fill")),
+      ...["x", "o", "x", "x", "o", "x", "x", "o", "x"].map((mark) =>
+        h.span.class("rail-mark", mark === "o" ? "is-circle" : "is-cross")
+      )
+    )
+
+    return h.div
+      .class("site")
+      .onMount(
+        Choreograph({
+          menuOpen: model.menuOpen,
+          work: model.work,
+          deck: model.deck,
+          travel: model.travel
+        }).pipe(
+          Mount.map((event): typeof AppMessage.Type | typeof Component.noop =>
+            event._tag === "EnteredPanel"
+              ? AppMessage.EnteredPanel({ panel: event.panel })
+              : AppMessage.SettledWork({ index: event.index })
+          )
+        )
+      )
+      .children(
+        h.header.class("top").children(
+          h.button
+            .class("brand")
+            .attr("type", "button")
+            .attr("aria-label", "Lathe, back to the top")
+            .on("click", AppMessage.ClickedSection({ panel: 0 }))
+            .children("Lathe"),
+          h.nav.class("top-nav").attr("aria-label", "Sections").children(
+            sectionLinks("top-links")
+          ),
+          h.button
+            .class("button is-small top-cta")
+            .attr("type", "button")
+            .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
+            .children("Start a project"),
+          h.button
+            .class("menu-toggle")
+            .attr("type", "button")
+            .attr("aria-expanded", model.menuOpen ? "true" : "false")
+            .on("click", AppMessage.ClickedMenu())
+            .children(model.menuOpen ? "Close" : "Menu")
+        ),
+        h.nav.class("menu").attr("aria-label", "Sections, full screen").children(
+          sectionLinks("menu-links"),
+          h.button
+            .class("button is-solid")
+            .attr("type", "button")
+            .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
+            .children("Start a project")
+        ),
+        rail,
+        h.div.class("cursor").attr("aria-hidden", "true").children("Drag"),
+        h.main.class("track").children(
+          h.div.class("stage").children(
+            h.canvas
+              .class("backdrop")
+              .attr("aria-hidden", "true")
+              .onMount(
+                RunBackdrop().pipe(
+                  Mount.map((renderer: Backend | "none") =>
+                    AppMessage.StartedBackdrop({ renderer })
+                  )
+                )
+              ),
+            hero,
+            servicesPanel,
+            workPanel,
+            processPanel,
+            studioPanel,
+            contactPanel
+          )
+        )
+      )
   }
 })

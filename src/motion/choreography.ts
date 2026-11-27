@@ -1,0 +1,568 @@
+/**
+ * Every animation on the page, in GSAP.
+ *
+ * The page follows one drawn route: a circle is a transition, a cross is a
+ * section revealing itself, and the lines between are the part travelling.
+ *
+ *   intro ── ◯ ── ✕        the hero irises into Services
+ *   ✕ ── ◯ ── ✕            Work wipes in, then irises into Process
+ *   ✕ ── ◯ ──              Studio wipes in, then irises into Contact
+ *
+ * On a wide screen the six panels are stacked in one sticky stage and a single
+ * scrubbed timeline plays that route. On a phone, or for someone who asked for
+ * less motion, the panels are an ordinary page and each reveals as it arrives.
+ */
+import { gsap } from "gsap"
+import { Draggable } from "gsap/Draggable"
+import { DrawSVGPlugin } from "gsap/DrawSVGPlugin"
+import { InertiaPlugin } from "gsap/InertiaPlugin"
+import { ScrollToPlugin } from "gsap/ScrollToPlugin"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { rig } from "./rig.ts"
+
+gsap.registerPlugin(
+  ScrollTrigger,
+  ScrollToPlugin,
+  Draggable,
+  InertiaPlugin,
+  DrawSVGPlugin
+)
+
+/** What the interface asks of the motion. It comes from the Model. */
+export interface Direction {
+  readonly menuOpen: boolean
+  readonly work: number
+  readonly deck: number
+  /** `count` goes up each time a link asks to travel to `panel`. */
+  readonly travel: { readonly panel: number; readonly count: number }
+}
+
+/** What the motion tells the interface. */
+export type StageEvent =
+  | { readonly _tag: "EnteredPanel"; readonly panel: number }
+  | { readonly _tag: "SettledWork"; readonly index: number }
+
+export interface Choreography {
+  readonly direct: (direction: Direction) => void
+  readonly dispose: () => void
+}
+
+export const STAGED =
+  "(min-width: 60rem) and (min-height: 38rem) and (prefers-reduced-motion: no-preference)"
+
+type Transition = "iris" | "wipe"
+const route: ReadonlyArray<Transition> = ["iris", "wipe", "iris", "wipe", "iris"]
+
+/** Where the part rests on each panel. */
+const poses = [
+  { x: 0.5, y: -0.04, scale: 1.12, endOn: 0 },
+  { x: -0.52, y: -0.02, scale: 1, endOn: 0 },
+  { x: 0.2, y: 0.7, scale: 0.36, endOn: 0 },
+  { x: -0.54, y: 0.14, scale: 0.9, endOn: 0 },
+  { x: 0.9, y: -0.08, scale: 1.05, endOn: 0 },
+  { x: 0.94, y: 0.27, scale: 0.95, endOn: 0.86 }
+] as const
+
+const HOLD = 0.55
+const CROSSING = 1
+
+export const choreograph = (
+  root: HTMLElement,
+  emit: (event: StageEvent) => void
+): Choreography => {
+  const all = <E extends Element = HTMLElement>(selector: string, within: Element = root) =>
+    Array.from(within.querySelectorAll<E>(selector))
+
+  const panels = all(".panel")
+  const bodies = panels.map((panel) => panel.querySelector<HTMLElement>(".panel-body")!)
+  const grounds = panels.map((panel) => panel.querySelector<HTMLElement>(".panel-bg")!)
+
+  let direction: Direction | undefined
+  let travelTo: (panel: number) => void = () => {}
+  let panelNow = -1
+  const enter = (panel: number) => {
+    if (panel === panelNow) return
+    panelNow = panel
+    emit({ _tag: "EnteredPanel", panel })
+  }
+
+  // --- how a panel reveals itself, starting from its cross --------------------
+
+  const revealOf = (body: HTMLElement) => {
+    const timeline = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } })
+    const marks = all<SVGElement>("[data-r=x]", body)
+    if (marks.length > 0) {
+      timeline
+        .set(marks, { autoAlpha: 1 }, 0)
+        .fromTo(
+          all<SVGPathElement>("[data-r=x] path", body),
+          { drawSVG: "0%" },
+          { drawSVG: "100%", duration: 0.45, stagger: 0.14, ease: "power3.inOut" },
+          0
+        )
+        .fromTo(marks, { rotation: -90 }, { rotation: 0, duration: 0.9 }, 0)
+    }
+    const lines = all("[data-r=line]", body)
+    if (lines.length > 0) {
+      timeline.fromTo(
+        lines,
+        { yPercent: 118, autoAlpha: 1 },
+        { yPercent: 0, duration: 1.15, stagger: 0.09 },
+        0.12
+      )
+    }
+    const rules = all("[data-r=rule]", body)
+    if (rules.length > 0) {
+      timeline.fromTo(
+        rules,
+        { scaleX: 0, autoAlpha: 1, transformOrigin: "0% 50%" },
+        { scaleX: 1, duration: 1.2, stagger: 0.07 },
+        0.2
+      )
+    }
+    const cards = all("[data-r=card]", body)
+    if (cards.length > 0) {
+      timeline
+        .fromTo(
+          cards,
+          { clipPath: "inset(100% 0% 0% 0%)", autoAlpha: 1 },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.2, stagger: 0.08 },
+          0.2
+        )
+        .fromTo(
+          all("[data-r=card] img", body),
+          { scale: 1.4 },
+          { scale: 1.12, duration: 1.6, stagger: 0.08 },
+          0.2
+        )
+    }
+    const fades = all("[data-r=fade]", body)
+    if (fades.length > 0) {
+      timeline.fromTo(
+        fades,
+        { autoAlpha: 0, y: 26 },
+        { autoAlpha: 1, y: 0, duration: 1, stagger: 0.06, ease: "power3.out" },
+        0.3
+      )
+    }
+    const letters = all("[data-r=char]", body)
+    if (letters.length > 0) {
+      timeline
+        .fromTo(
+          letters,
+          { yPercent: 112, autoAlpha: 1 },
+          { yPercent: 0, duration: 1.3, stagger: 0.06 },
+          0.15
+        )
+        // The typeface has a width axis. The wordmark is drawn out, like stock.
+        .fromTo(
+          letters[0]!.parentElement,
+          { fontVariationSettings: "'wdth' 62, 'wght' 500" },
+          { fontVariationSettings: "'wdth' 125, 'wght' 700", duration: 1.8, ease: "power4.out" },
+          0.15
+        )
+    }
+    return timeline
+  }
+
+  // --- the work carousel: drag, throw, snap -----------------------------------
+
+  const viewport = root.querySelector<HTMLElement>(".work-viewport")!
+  const track = root.querySelector<HTMLElement>(".work-track")!
+  const workCards = all(".work-card", track)
+  const workImages = workCards.map((card) => card.querySelector("img")!)
+  let stops: Array<number> = []
+  let workIndex = 0
+  let lastX = 0
+  const lean = gsap.quickTo(track, "skewX", { duration: 0.5, ease: "power3.out" })
+
+  const measure = () => {
+    const overflow = Math.max(0, track.scrollWidth - viewport.clientWidth)
+    stops = workCards.map((card) => -Math.min(card.offsetLeft, overflow))
+    return { minX: -overflow, maxX: 0 }
+  }
+  const nearest = (x: number) =>
+    stops.reduce((best, stop, index) =>
+      Math.abs(stop - x) < Math.abs(stops[best]! - x) ? index : best, 0)
+
+  // Each photo slides inside its frame, against the direction of travel.
+  const parallax = () => {
+    const middle = viewport.getBoundingClientRect().left + viewport.clientWidth / 2
+    workCards.forEach((card, index) => {
+      const box = card.getBoundingClientRect()
+      const offset = (box.left + box.width / 2 - middle) / viewport.clientWidth
+      gsap.set(workImages[index]!, { xPercent: gsap.utils.clamp(-9, 9, offset * -9) })
+    })
+  }
+  const dragging = () => {
+    const x = gsap.getProperty(track, "x") as number
+    lean(gsap.utils.clamp(-5, 5, (x - lastX) * -0.18))
+    lastX = x
+    parallax()
+  }
+  const settle = () => {
+    lean(0)
+    workIndex = nearest(gsap.getProperty(track, "x") as number)
+    emit({ _tag: "SettledWork", index: workIndex })
+  }
+
+  const draggable = Draggable.create(track, {
+    type: "x",
+    inertia: true,
+    bounds: measure(),
+    edgeResistance: 0.8,
+    dragResistance: 0.05,
+    snap: { x: (x) => stops[nearest(x)]! },
+    onDrag: dragging,
+    onThrowUpdate: dragging,
+    onDragEnd() {
+      if (!this.isThrowing) settle()
+    },
+    onThrowComplete: settle
+  })[0]!
+
+  const showWork = (index: number) => {
+    if (index === workIndex) return
+    workIndex = index
+    gsap.to(track, {
+      x: stops[index]!,
+      duration: 1,
+      ease: "expo.out",
+      overwrite: true,
+      onUpdate: dragging,
+      onComplete: () => lean(0)
+    })
+  }
+
+  // A label that follows the pointer over the carousel.
+  const cursor = root.querySelector<HTMLElement>(".cursor")!
+  const cursorX = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3.out" })
+  const cursorY = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3.out" })
+  const overCarousel = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return
+    cursorX(event.clientX)
+    cursorY(event.clientY)
+  }
+  const showCursor = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return
+    gsap.set(cursor, { x: event.clientX, y: event.clientY })
+    gsap.to(cursor, { scale: 1, autoAlpha: 1, duration: 0.4, ease: "back.out(2)" })
+  }
+  const hideCursor = () =>
+    gsap.to(cursor, { scale: 0.3, autoAlpha: 0, duration: 0.25, ease: "power2.in" })
+  const pressCursor = () => gsap.to(cursor, { scale: 0.78, duration: 0.2 })
+  const releaseCursor = () => gsap.to(cursor, { scale: 1, duration: 0.3 })
+  gsap.set(cursor, { xPercent: -50, yPercent: -50, scale: 0.3, autoAlpha: 0 })
+  viewport.addEventListener("pointerenter", showCursor)
+  viewport.addEventListener("pointermove", overCarousel)
+  viewport.addEventListener("pointerleave", hideCursor)
+  viewport.addEventListener("pointerdown", pressCursor)
+  window.addEventListener("pointerup", releaseCursor)
+
+  // --- the studio deck: the top photo is dealt to the back --------------------
+
+  const deckCards = all(".deck-card")
+  let deckIndex = 0
+  const place = (card: HTMLElement, depth: number, animate: boolean) => {
+    const target = {
+      xPercent: depth * 7,
+      yPercent: depth * -6,
+      rotation: depth * 2.6 - 1.5,
+      scale: 1 - depth * 0.06,
+      zIndex: deckCards.length - depth,
+      filter: `brightness(${1 - depth * 0.2})`
+    }
+    if (animate) {
+      gsap.to(card, { ...target, duration: 0.9, ease: "expo.out", overwrite: true })
+    } else gsap.set(card, target)
+  }
+  const deal = (index: number, animate: boolean) => {
+    const count = deckCards.length
+    const forward = ((index - deckIndex) % count + count) % count === 1
+    deckCards.forEach((card, i) => {
+      const depth = ((i - index) % count + count) % count
+      const wasTop = ((i - deckIndex) % count + count) % count === 0
+      if (animate && forward && wasTop) {
+        // Lift the top photo clear, then tuck it under the others.
+        gsap.timeline({ overwrite: true })
+          .to(card, { xPercent: -112, rotation: -14, duration: 0.45, ease: "power3.in" })
+          .set(card, { zIndex: 0 })
+          .to(card, {
+            xPercent: depth * 7,
+            yPercent: depth * -6,
+            rotation: depth * 2.6 - 1.5,
+            scale: 1 - depth * 0.06,
+            filter: `brightness(${1 - depth * 0.2})`,
+            duration: 0.7,
+            ease: "expo.out"
+          })
+          .set(card, { zIndex: count - depth })
+      } else place(card, depth, animate)
+    })
+    deckIndex = index
+  }
+  deal(0, false)
+
+  // --- small things -------------------------------------------------------------
+
+  // Service names widen under the pointer.
+  const widen = (event: Event) =>
+    gsap.to((event.currentTarget as HTMLElement).querySelector("h3"), {
+      fontVariationSettings: "'wdth' 125, 'wght' 600",
+      duration: 0.6,
+      ease: "power3.out"
+    })
+  const narrow = (event: Event) =>
+    gsap.to((event.currentTarget as HTMLElement).querySelector("h3"), {
+      fontVariationSettings: "'wdth' 100, 'wght' 500",
+      duration: 0.6,
+      ease: "power3.out"
+    })
+  const services = all(".service")
+  services.forEach((service) => {
+    service.addEventListener("pointerenter", widen)
+    service.addEventListener("pointerleave", narrow)
+  })
+
+  // The part leans a little toward the pointer.
+  const leanX = gsap.quickTo(rig, "pointerX", { duration: 1.2, ease: "power3.out" })
+  const leanY = gsap.quickTo(rig, "pointerY", { duration: 1.2, ease: "power3.out" })
+  const follow = (event: PointerEvent) => {
+    leanX((event.clientX / window.innerWidth) * 2 - 1)
+    leanY((event.clientY / window.innerHeight) * 2 - 1)
+  }
+  window.addEventListener("pointermove", follow)
+
+  // The phone menu opens as a circle from its button.
+  const menu = root.querySelector<HTMLElement>(".menu")!
+  const menuMotion = gsap.timeline({ paused: true })
+    .set(menu, { autoAlpha: 1 })
+    .fromTo(
+      menu,
+      { clipPath: "circle(0% at 100% 0%)" },
+      { clipPath: "circle(150% at 100% 0%)", duration: 0.8, ease: "power3.inOut" }
+    )
+    .fromTo(
+      all(".menu li", menu),
+      { yPercent: 60, autoAlpha: 0 },
+      { yPercent: 0, autoAlpha: 1, duration: 0.6, stagger: 0.06, ease: "expo.out" },
+      0.35
+    )
+
+  // --- the route ------------------------------------------------------------------
+
+  const media = gsap.matchMedia()
+  const reveals = bodies.map(revealOf)
+
+  media.add(STAGED, () => {
+    const shown = bodies.map(() => false)
+    const labels = [0]
+    const revealAt = [0]
+    // The scrub eases the playhead after the scroll stops, so the panels are
+    // synced to the playhead itself and not to the scroll events.
+    const master = gsap.timeline({
+      defaults: { ease: "power2.inOut" },
+      onUpdate: () => sync(master.time())
+    })
+
+    gsap.set(grounds.slice(1), { clipPath: "circle(0% at 50% 50%)" })
+    gsap.set(rig, { ...poses[0], profile: 0, spin: 0 })
+
+    route.forEach((kind, i) => {
+      const start = labels[i]! + HOLD
+      const next = poses[i + 1]!
+      // The old words leave first.
+      master.to(bodies[i]!, { autoAlpha: 0, yPercent: -5, duration: 0.28, ease: "power2.in" }, start)
+
+      if (kind === "iris") {
+        // ◯ The part comes to the middle and turns to face us: a circle.
+        // The circle opens until it is the next panel.
+        master
+          .to(rig, { x: 0, y: 0, endOn: 1, scale: 0.85, duration: 0.36 }, start)
+          .to(rig, { scale: 7.5, duration: 0.46, ease: "power3.in" }, start + 0.3)
+          .to(rig, { opacity: 0, duration: 0.14, ease: "none" }, start + 0.55)
+          .fromTo(
+            grounds[i + 1]!,
+            { clipPath: "circle(0% at 50% 50%)" },
+            { clipPath: "circle(72% at 50% 50%)", duration: 0.46, ease: "power3.in" },
+            start + 0.3
+          )
+          .set(rig, { profile: i + 1, spin: (i + 1) * 2 }, start + 0.7)
+          .fromTo(
+            rig,
+            { x: next.x * 0.6, y: next.y * 0.6, scale: 3.2, endOn: 0.8 },
+            { ...next, duration: 0.3, ease: "power3.out", immediateRender: false },
+            start + 0.7
+          )
+          .to(rig, { opacity: 1, duration: 0.12, ease: "none" }, start + 0.7)
+        revealAt.push(start + 0.68)
+      } else {
+        // ── The part crosses the screen, and the next panel follows it across.
+        const fromRight = i % 4 === 1
+        master
+          .to(rig, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 0.8 }, start + 0.08)
+          .fromTo(
+            grounds[i + 1]!,
+            { clipPath: fromRight ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)" },
+            { clipPath: "inset(0% 0% 0% 0%)", duration: 0.62, ease: "power3.inOut" },
+            start + 0.14
+          )
+        revealAt.push(start + 0.58)
+      }
+      labels.push(start + CROSSING)
+    })
+    master.to({}, { duration: HOLD })
+    const total = master.duration()
+
+    const rail = root.querySelector<HTMLElement>(".rail-fill")
+    if (rail !== null) {
+      master.fromTo(rail, { scaleY: 0 }, { scaleY: 1, duration: total, ease: "none" }, 0)
+    }
+
+    function sync(time: number) {
+      let current = 0
+      bodies.forEach((_, i) => {
+        const past = time >= revealAt[i]! - 0.001
+        if (past) current = i
+        if (past && !shown[i]) {
+          shown[i] = true
+          reveals[i]!.timeScale(1).play()
+        } else if (!past && shown[i]) {
+          shown[i] = false
+          reveals[i]!.timeScale(2.4).reverse()
+        }
+      })
+      // Bodies overlap, so only the panel in view may take the pointer.
+      bodies.forEach((body, i) => body.toggleAttribute("data-live", i === current))
+      enter(current)
+    }
+
+    const trigger = ScrollTrigger.create({
+      animation: master,
+      trigger: root.querySelector(".track"),
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 0.9,
+      snap: {
+        snapTo: labels.map((label) => label / total),
+        duration: { min: 0.35, max: 0.9 },
+        delay: 0.18,
+        ease: "power2.inOut",
+        // Snap to the nearest panel, however fast the scroll was.
+        inertia: false
+      },
+      onRefresh: () => sync(master.time())
+    })
+
+    // The page opens on the hero.
+    const opening = gsap.timeline()
+      .fromTo(rig, { opacity: 0, scale: 0.6 }, {
+        opacity: 1,
+        scale: poses[0].scale,
+        duration: 1.8,
+        ease: "expo.out"
+      }, 0.1)
+      .fromTo(".top", { yPercent: -100 }, { yPercent: 0, duration: 1, ease: "expo.out" }, 0.2)
+      .fromTo(".rail", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 0.6)
+    sync(master.time())
+
+    travelTo = (panel) => {
+      const y = trigger.start + (labels[panel]! / total) * (trigger.end - trigger.start)
+      gsap.to(window, {
+        scrollTo: y,
+        duration: gsap.utils.clamp(0.9, 2.4, Math.abs(y - window.scrollY) / 1800),
+        ease: "power2.inOut",
+        overwrite: true
+      })
+    }
+
+    return () => {
+      opening.kill()
+      travelTo = () => {}
+      reveals.forEach((reveal) => reveal.pause(0))
+      bodies.forEach((body) => body.removeAttribute("data-live"))
+      gsap.set([...bodies, ...grounds], { clearProps: "all" })
+    }
+  })
+
+  media.add(`not all and ${STAGED}`, () => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // The part stays put behind the page and changes shape as the page goes by.
+    gsap.set(rig, { x: 0.5, y: 0.42, scale: 0.7, endOn: 0, spin: 0, profile: 0, opacity: 0.3 })
+    if (still) {
+      reveals.forEach((reveal) => reveal.progress(1))
+    } else {
+      gsap.to(rig, {
+        profile: poses.length - 1,
+        spin: 10,
+        ease: "none",
+        scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: 1 }
+      })
+    }
+    panels.forEach((panel, i) => {
+      ScrollTrigger.create({
+        trigger: panel,
+        start: "top 72%",
+        end: "bottom 28%",
+        onEnter: () => reveals[i]!.play(),
+        onToggle: (self) => self.isActive && enter(i)
+      })
+    })
+    travelTo = (panel) =>
+      gsap.to(window, {
+        scrollTo: { y: panels[panel]!, offsetY: 0 },
+        duration: still ? 0 : 1.1,
+        ease: "power2.inOut",
+        overwrite: true
+      })
+    return () => {
+      travelTo = () => {}
+      reveals.forEach((reveal) => reveal.pause(0))
+    }
+  })
+
+  const refit = () => {
+    draggable.applyBounds(measure())
+    gsap.set(track, { x: stops[workIndex] ?? 0 })
+    parallax()
+  }
+  window.addEventListener("resize", refit)
+  // Layout is only final once the typeface has arrived.
+  document.fonts.ready.then(() => {
+    refit()
+    ScrollTrigger.refresh()
+  })
+  parallax()
+
+  return {
+    direct: (next) => {
+      const previous = direction
+      direction = next
+      if (previous === undefined) return
+      if (next.work !== previous.work) showWork(next.work)
+      if (next.deck !== previous.deck) deal(next.deck, true)
+      if (next.menuOpen !== previous.menuOpen) {
+        if (next.menuOpen) menuMotion.timeScale(1).play()
+        else menuMotion.timeScale(1.6).reverse()
+      }
+      if (next.travel.count !== previous.travel.count) travelTo(next.travel.panel)
+    },
+    dispose: () => {
+      media.revert()
+      menuMotion.kill()
+      reveals.forEach((reveal) => reveal.kill())
+      draggable.kill()
+      viewport.removeEventListener("pointerenter", showCursor)
+      viewport.removeEventListener("pointermove", overCarousel)
+      viewport.removeEventListener("pointerleave", hideCursor)
+      viewport.removeEventListener("pointerdown", pressCursor)
+      window.removeEventListener("pointerup", releaseCursor)
+      window.removeEventListener("pointermove", follow)
+      window.removeEventListener("resize", refit)
+      services.forEach((service) => {
+        service.removeEventListener("pointerenter", widen)
+        service.removeEventListener("pointerleave", narrow)
+      })
+    }
+  }
+}

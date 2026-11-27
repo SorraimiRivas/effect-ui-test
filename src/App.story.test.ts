@@ -2,50 +2,57 @@ import { Story } from "@effect/ui/testing"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { App, AppMessage } from "./App.ts"
-import { initialValues } from "./specimens.ts"
+import { deck, work } from "./content.ts"
 
-// A Story drives `update` alone: no browser, no renderer, no three.js.
+// A Story drives `update` alone: no browser, no GSAP, no three.js.
 describe("App", () => {
-  it.effect("starts on Lorenz, running, with its published values", () =>
+  it.effect("a section link asks the motion to travel, and closes the menu", () =>
     Effect.gen(function*() {
-      const s = yield* Story.make(App, { reducedMotion: false })
-      assert.strictEqual(s.model.specimen, "lorenz")
-      assert.isTrue(s.model.running)
-      assert.deepStrictEqual(s.model.values, [10, 28, 2.67])
+      const s = yield* Story.make(App, {})
+      s.send(AppMessage.ClickedMenu())
+      assert.isTrue(s.model.menuOpen)
+      s.send(AppMessage.ClickedSection({ panel: 3 }))
+      assert.isFalse(s.model.menuOpen)
+      assert.deepStrictEqual(s.model.travel, { panel: 3, count: 1 })
+      // The same link again is a new request, so the count goes up.
+      s.send(AppMessage.ClickedSection({ panel: 3 }))
+      assert.strictEqual(s.model.travel.count, 2)
     }))
 
-  it.effect("starts paused for someone who asked for less motion", () =>
+  it.effect("the work carousel stops at both ends", () =>
     Effect.gen(function*() {
-      const s = yield* Story.make(App, { reducedMotion: true })
-      assert.isFalse(s.model.running)
-      s.send(AppMessage.ClickedTogglePlay())
-      assert.isTrue(s.model.running)
+      const s = yield* Story.make(App, {})
+      s.send(AppMessage.ClickedWorkStep({ by: -1 }))
+      assert.strictEqual(s.model.work, 0)
+      for (let i = 0; i < work.length + 2; i++) {
+        s.send(AppMessage.ClickedWorkStep({ by: 1 }))
+      }
+      assert.strictEqual(s.model.work, work.length - 1)
     }))
 
-  it.effect("changes one parameter and restores them all", () =>
+  it.effect("a drag that settles on a project becomes the Model's project", () =>
     Effect.gen(function*() {
-      const s = yield* Story.make(App, { reducedMotion: false })
-      s.send(AppMessage.ChangedParameter({ index: 1, value: 14 }))
-      assert.deepStrictEqual(s.model.values, [10, 14, 2.67])
-      s.send(AppMessage.ClickedRestoreParameters())
-      assert.deepStrictEqual(s.model.values, initialValues("lorenz"))
+      const s = yield* Story.make(App, {})
+      s.send(AppMessage.SettledWork({ index: 4 }))
+      assert.strictEqual(s.model.work, 4)
     }))
 
-  it.effect("choosing another attractor swaps in its own values", () =>
+  it.effect("the deck goes round", () =>
     Effect.gen(function*() {
-      const s = yield* Story.make(App, { reducedMotion: false })
-      s.send(AppMessage.ChangedParameter({ index: 0, value: 3 }))
-      s.send(AppMessage.ChoseSpecimen({ specimen: "thomas" }))
-      assert.strictEqual(s.model.specimen, "thomas")
-      assert.deepStrictEqual(s.model.values, initialValues("thomas"))
+      const s = yield* Story.make(App, {})
+      s.send(AppMessage.ClickedDeckStep({ by: -1 }))
+      assert.strictEqual(s.model.deck, deck.length - 1)
+      s.send(AppMessage.ClickedDeckStep({ by: 1 }))
+      assert.strictEqual(s.model.deck, 0)
     }))
 
-  it.effect("starting over keeps the settings and bumps the generation", () =>
+  it.effect("records the panel in view and the renderer that started", () =>
     Effect.gen(function*() {
-      const s = yield* Story.make(App, { reducedMotion: false })
-      s.send(AppMessage.ChosePoints({ points: 1048576 }))
-      s.send(AppMessage.ClickedStartOver())
-      assert.strictEqual(s.model.generation, 1)
-      assert.strictEqual(s.model.points, 1048576)
+      const s = yield* Story.make(App, {})
+      assert.strictEqual(s.model.renderer, "starting")
+      s.send(AppMessage.EnteredPanel({ panel: 2 }))
+      s.send(AppMessage.StartedBackdrop({ renderer: "WebGPU" }))
+      assert.strictEqual(s.model.panel, 2)
+      assert.strictEqual(s.model.renderer, "WebGPU")
     }))
 })

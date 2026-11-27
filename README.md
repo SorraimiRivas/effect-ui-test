@@ -1,50 +1,74 @@
-# Strange attractors
+# Lathe
 
-Five chaotic systems, each traced live by up to a million points. The
-interface is [Effect UI](https://ui.effect.website), the drawing is
-[three.js](https://threejs.org) on WebGPU, and there is no React.
+A landing page for an invented software studio. The interface is
+[Effect UI](https://ui.effect.website), every animation is
+[GSAP](https://gsap.com), and the steel part is drawn by
+[three.js](https://threejs.org) on WebGPU. There is no React.
 
-![The Lorenz attractor drawn by 262,144 points](docs/lorenz.jpg)
+The studio, its clients and its numbers are made up. The photographs are stock
+from Unsplash and stand in for real project work.
 
 ## Run it
 
 ```sh
 pnpm install
 pnpm dev      # open the address it prints
-pnpm test     # update and view tests, in Node
+pnpm test     # update tests, in Node
 pnpm build    # type check, then build to dist/
 ```
 
-Chrome, Edge and Safari draw it with WebGPU, and Firefox does on some
-platforms. Anywhere else three.js falls back to WebGL 2 on its own. The status
-line on the page says which one you got.
+Chrome, Edge and Safari draw the part with WebGPU, and Firefox does on some
+platforms. Anywhere else three.js falls back to WebGL 2 on its own. The
+colophon in the footer says which one you got.
 
-## How the two halves meet
+## The route
 
-Effect UI owns the state and three.js owns the canvas. They meet in one place,
-a mount, in [`src/Stage.ts`](src/Stage.ts):
+The scroll follows one drawn route. A circle is a transition, a cross is a
+section revealing itself, and the lines between are the part travelling.
+
+```
+intro ── ◯ ── ✕        the hero irises into Services
+✕ ── ◯ ── ✕            Work wipes in, then irises into Process
+✕ ── ◯ ──              Studio wipes in, then irises into Contact
+```
+
+- **◯ iris.** The part comes to the middle of the screen and turns to face
+  you, so it reads as a circle. The circle opens until it is the next panel.
+- **── wipe.** The part crosses the screen and the next panel follows it.
+- **✕ reveal.** Each panel draws its cross first, then its headline rises line
+  by line, then the rest.
+
+On a wide screen the six panels are stacked in one sticky stage and a single
+scrubbed timeline plays the route, snapping to each panel. On a phone, or for
+someone who asked for less motion, the panels are an ordinary page and each
+one reveals as it arrives.
+
+## How the three libraries meet
 
 | File | What it holds |
 | --- | --- |
-| [`src/App.ts`](src/App.ts) | The page. Its Model is the settings: which attractor, its parameters, how many points, speed, running. Every control sends a Message and `update` is the only place the Model changes. |
-| [`src/Stage.ts`](src/Stage.ts) | The canvas. It gets the settings as props and issues the `RunAttractor` mount with them. Its own Model holds what the scene reports back: the backend and the frame rate. |
-| [`src/scene/attractorScene.ts`](src/scene/attractorScene.ts) | Plain three.js. A compute pass moves every point along the system each frame, and one instanced sprite draws them. It knows nothing about Effect UI. |
-| [`src/specimens.ts`](src/specimens.ts) | The five systems: names, equations, parameter ranges. |
+| [`src/App.ts`](src/App.ts) | The page, in Effect UI. The Model holds what the interface decides: which project is in view, which photo is on top, whether the menu is open, where a link wants to travel. |
+| [`src/motion/choreography.ts`](src/motion/choreography.ts) | Every animation, in GSAP: the scroll route, the reveals, the draggable work carousel, the photo deck, the menu. |
+| [`src/motion/turnedPart.ts`](src/motion/turnedPart.ts) | The steel part, in three.js. Six profiles, one per panel, blended as the route moves. |
+| [`src/motion/rig.ts`](src/motion/rig.ts) | One plain object. GSAP tweens its numbers and three.js reads them every frame. This is the whole bridge between the two. |
+| [`src/content.ts`](src/content.ts) | The words and the pictures. |
 
-The mount is the equivalent of a `useEffect` that owns a renderer, with the
-parts spelled out:
+Effect UI reaches the other two through mounts, which are its version of a
+`useEffect` that owns something imperative:
 
-- The body runs once, when the canvas is in the page, in a scope that closes
-  when the canvas goes. Closing it disposes the renderer.
-- New settings arrive as a stream, so moving a slider updates a uniform. The
-  scene is not rebuilt.
-- What the scene reports (started, frame rate, failed) comes back as Messages.
-- three.js is imported inside the mount, so it loads in a chunk of its own
-  after the page has painted.
+- `Choreograph` runs GSAP over the page's markup. The Model's decisions reach
+  it as a stream, so pressing "next" becomes a Message, then a new Model, then
+  a tween. What GSAP decides, such as where a thrown carousel settles, comes
+  back as a Message.
+- `RunBackdrop` starts the renderer on the canvas and reports which backend
+  it got.
 
-Tests never start the renderer. `App.story.test.ts` drives `update` directly,
-and `Stage.scene.test.ts` names the mount, checks the settings it was given,
-and plays the scene's replies by hand.
+Two things were done to keep GSAP and Effect UI out of each other's way:
+
+- GSAP only ever writes inline styles, and the view never sets any, so a
+  re-render has nothing to undo.
+- The stage is held with `position: sticky`, not ScrollTrigger's `pin`,
+  because pinning moves the element in the DOM behind the renderer's back.
 
 ## Things to know
 
