@@ -60,7 +60,7 @@ const poses = [
   { x: -0.52, y: -0.02, scale: 1.05, endOn: 0 },
   { x: 0.2, y: 0.7, scale: 0.4, endOn: 0 },
   { x: -0.54, y: 0.14, scale: 0.95, endOn: 0 },
-  { x: 0.1, y: 0.42, scale: 0.7, endOn: 0 },
+  { x: -0.03, y: 0.42, scale: 0.7, endOn: 0 },
   { x: 0.74, y: 0.3, scale: 0.9, endOn: 0 }
 ] as const
 
