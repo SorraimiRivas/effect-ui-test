@@ -66,6 +66,8 @@ const poses = [
 
 const HOLD = 0.55
 const CROSSING = 1
+// A wipe carries the part the whole width of the screen, so it gets more scroll.
+const WIPE = 1.6
 
 export const choreograph = (
   root: HTMLElement,
@@ -401,16 +403,16 @@ export const choreograph = (
         // ── The part crosses the screen, and the next panel follows it across.
         const fromRight = i % 4 === 1
         master
-          .to(rig, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 0.8 }, start + 0.08)
+          .to(rig, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 1.5, ease: "sine.inOut" }, start + 0.05)
           .fromTo(
             grounds[i + 1]!,
             { clipPath: fromRight ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)" },
             { clipPath: "inset(0% 0% 0% 0%)", duration: 0.62, ease: "power3.inOut" },
-            start + 0.14
+            start + 0.5
           )
-        revealAt.push(start + 0.58)
+        revealAt.push(start + 1)
       }
-      labels.push(start + CROSSING)
+      labels.push(start + (kind === "wipe" ? WIPE : CROSSING))
     })
     master.to({}, { duration: HOLD })
     const total = master.duration()
@@ -477,26 +479,33 @@ export const choreograph = (
       paintPanel(bodies[from]!, stage, crossing.from)
       crossing.groundFrom = getComputedStyle(grounds[from]!).backgroundColor
       crossing.direction = panel > from ? 1 : -1
+      crossing.groundTo = crossing.groundFrom
       crossing.progress = 0
       crossing.cover = 1
+      crossing.painted += 1
       root.setAttribute("data-crossing", "")
 
       // Move, and put the new panel in its finished state, all out of sight.
-      window.scrollTo(0, y)
-      master.progress(labels[panel]! / total)
-      reveals.forEach((reveal, i) => reveal.progress(i === panel ? 1 : reveal.progress()))
-      paintPanel(bodies[panel]!, stage, crossing.to)
-      crossing.groundTo = getComputedStyle(grounds[panel]!).backgroundColor
-      crossing.painted += 1
+      // This waits until the part has faded, or it would be seen jumping to
+      // its new place.
+      const arrive = () => {
+        window.scrollTo(0, y)
+        master.progress(labels[panel]! / total)
+        reveals.forEach((reveal, i) => reveal.progress(i === panel ? 1 : reveal.progress()))
+        paintPanel(bodies[panel]!, stage, crossing.to)
+        crossing.groundTo = getComputedStyle(grounds[panel]!).backgroundColor
+        crossing.painted += 1
+      }
 
       crossingNow = gsap.timeline({
         onComplete: () => {
           crossingNow = undefined
         }
       })
-        .fromTo(rig, { veil: 1 }, { veil: 0, duration: 0.3, ease: "power2.in" }, 0)
-        .to(crossing, { progress: 1, duration: 2, ease: "power2.inOut" }, 0)
-        .to(rig, { veil: 1, duration: 0.6, ease: "power2.out" }, 1.5)
+        .fromTo(rig, { veil: 1 }, { veil: 0, duration: 0.32, ease: "power2.in" }, 0)
+        .to(crossing, { progress: 1, duration: 2.2, ease: "power2.inOut" }, 0)
+        .call(arrive, [], 0.34)
+        .to(rig, { veil: 1, duration: 0.7, ease: "power2.out" }, 1.6)
         // The real page takes over from its likeness.
         .call(() => root.removeAttribute("data-crossing"))
         .to(crossing, { cover: 0, duration: 0.3, ease: "none" })
@@ -505,13 +514,15 @@ export const choreograph = (
     travelTo = (panel) => {
       const y = trigger.start + (labels[panel]! / total) * (trigger.end - trigger.start)
       if (crossingNow !== undefined) return
-      if (Math.abs(panel - panelNow) > 1 && crossing.ready) {
+      // The title always crosses, so going home never looks like a plain scroll.
+      const far = Math.abs(panel - panelNow) > 1 || (panel === 0 && panelNow > 0)
+      if (far && crossing.ready) {
         cross(panel, y)
         return
       }
       gsap.to(window, {
         scrollTo: y,
-        duration: gsap.utils.clamp(0.9, 2.4, Math.abs(y - window.scrollY) / 1800),
+        duration: gsap.utils.clamp(1.7, 2.8, Math.abs(y - window.scrollY) / 800),
         ease: "power2.inOut",
         overwrite: true
       })
