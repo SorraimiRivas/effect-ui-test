@@ -133,9 +133,17 @@ export const choreograph = (
           0.2
         )
         .fromTo(
-          all("[data-r=card] img", body),
+          // A photograph settles from close up. A framed screen is never
+          // scaled: it would outgrow its frame.
+          all("[data-r=card] > img", body),
           { scale: 1.4 },
           { scale: 1.04, duration: 1.6, stagger: 0.08 },
+          0.2
+        )
+        .fromTo(
+          all("[data-r=card] :is(.browser, .phone)", body),
+          { yPercent: 14 },
+          { yPercent: 0, duration: 1.6, stagger: 0.08 },
           0.2
         )
     }
@@ -173,7 +181,8 @@ export const choreograph = (
   const viewport = root.querySelector<HTMLElement>(".work-viewport")!
   const track = root.querySelector<HTMLElement>(".work-track")!
   const workCards = all(".work-card", track)
-  const workImages = workCards.map((card) => card.querySelector("img")!)
+  // What slides a little inside each card: its window, or its phones.
+  const workImages = workCards.map((card) => Array.from(card.querySelectorAll(".browser, .phone")))
   let stops: Array<number> = []
   let workIndex = 0
   let lastX = 0

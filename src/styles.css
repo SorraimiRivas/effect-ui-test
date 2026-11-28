@@ -795,13 +795,21 @@ h3 {
   --mark: #0b0d12;
   position: relative;
   width: var(--w);
-  padding: calc(var(--w) * 0.028);
-  border-radius: calc(var(--w) * 0.155);
-  background: #0a0b0d;
+  /* The bezel: black glass inside a metal band. */
+  padding: calc(var(--w) * 0.042);
+  border-radius: calc(var(--w) * 0.17);
+  background: #050506;
   box-shadow:
-    0 0 0 calc(var(--w) * 0.006) #3b3e45,
-    0 0 0 calc(var(--w) * 0.014) #17181b,
+    inset 0 0 0 calc(var(--w) * 0.011) #54575f,
+    inset 0 0 0 calc(var(--w) * 0.017) #1c1d20,
     0 calc(var(--w) * 0.1) calc(var(--w) * 0.22) rgb(0 0 0 / 0.5);
+}
+
+/* The screen is one rounded window, so nothing inside it can pass the bezel. */
+.phone-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--w) * 0.128);
 }
 
 .phone[data-screen="4"] {
@@ -821,7 +829,6 @@ h3 {
   justify-content: space-between;
   height: calc(var(--w) * 0.125);
   padding: calc(var(--w) * 0.02) calc(var(--w) * 0.075) 0;
-  border-radius: calc(var(--w) * 0.128) calc(var(--w) * 0.128) 0 0;
   background: var(--bar);
   color: var(--mark);
 }
@@ -870,14 +877,13 @@ h3 {
 .phone-home {
   display: block;
   height: calc(var(--w) * 0.055);
-  border-radius: 0 0 calc(var(--w) * 0.128) calc(var(--w) * 0.128);
   background: var(--foot);
 }
 
 .phone-home::after {
   content: "";
   position: absolute;
-  bottom: calc(var(--w) * 0.045);
+  bottom: calc(var(--w) * 0.02);
   left: 50%;
   width: 36%;
   height: calc(var(--w) * 0.013);

@@ -207,7 +207,7 @@ export const App = Html.component({
         h.img.attr("src", src).attr("alt", alt).attr("draggable", "false")
       )
     const phone = (screen: number, alt: string) =>
-      h.div.class("phone").attr("data-screen", String(screen)).children(
+      h.div.class("phone").attr("data-screen", String(screen)).children(h.div.class("phone-screen").children(
         h.div.class("phone-status").attr("aria-hidden", "true").children(
           h.span.class("phone-time").children("9:41"),
           h.span.class("phone-island"),
@@ -220,7 +220,7 @@ export const App = Html.component({
         ),
         h.img.attr("src", `img/cases/edesur-${screen}.jpg`).attr("alt", alt).attr("draggable", "false"),
         h.span.class("phone-home").attr("aria-hidden", "true")
-      )
+      ))
 
     // Button labels are plain: the stylesheet slides an arrow in beside them.
     const label = (text: string) => h.span.class("label").children(text)

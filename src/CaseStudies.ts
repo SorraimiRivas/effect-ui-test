@@ -74,7 +74,7 @@ export const CaseStudies = Html.component({
         h.img.attr("src", src).attr("alt", alt).attr("draggable", "false")
       )
     const phone = (screen: number, alt: string) =>
-      h.div.class("phone").attr("data-screen", String(screen)).children(
+      h.div.class("phone").attr("data-screen", String(screen)).children(h.div.class("phone-screen").children(
         h.div.class("phone-status").attr("aria-hidden", "true").children(
           h.span.class("phone-time").children("9:41"),
           h.span.class("phone-island"),
@@ -87,7 +87,7 @@ export const CaseStudies = Html.component({
         ),
         h.img.attr("src", `img/cases/edesur-${screen}.jpg`).attr("alt", alt).attr("draggable", "false"),
         h.span.class("phone-home").attr("aria-hidden", "true")
-      )
+      ))
 
     const top = h.header.class("case-top").children(
       h.a.class("brand").attr("href", "#top").children("Lathe"),
