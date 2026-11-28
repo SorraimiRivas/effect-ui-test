@@ -307,7 +307,7 @@ export const App = Html.component({
                   .on("click", AppMessage.ChosePrinciple({ index }))
                   .children(principle.name)
               ),
-              h.div.class("principle-detail").children(h.p.children(principle.detail))
+              h.div.class("principle-detail").attr("data-r", "fade").children(h.p.children(principle.detail))
             )
           )
         )
