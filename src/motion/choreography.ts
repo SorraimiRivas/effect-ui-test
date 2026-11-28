@@ -249,7 +249,9 @@ export const choreograph = (
     if (event.pointerType !== "mouse" || cursorShown) return
     cursorShown = true
     gsap.set(cursor, { x: event.clientX, y: event.clientY })
-    gsap.to(cursor, { scale: 1, autoAlpha: 1, duration: 0.4, ease: "back.out(2)", overwrite: true })
+    // "auto" replaces only the scale and fade. `true` would also kill the two
+    // tweens that make the label follow the pointer, leaving it stuck where it came in.
+    gsap.to(cursor, { scale: 1, autoAlpha: 1, duration: 0.4, ease: "back.out(2)", overwrite: "auto" })
   }
   const overCarousel = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return
@@ -261,7 +263,7 @@ export const choreograph = (
   const hideCursor = () => {
     if (!cursorShown) return
     cursorShown = false
-    gsap.to(cursor, { scale: 0.3, autoAlpha: 0, duration: 0.25, ease: "power2.in", overwrite: true })
+    gsap.to(cursor, { scale: 0.3, autoAlpha: 0, duration: 0.25, ease: "power2.in", overwrite: "auto" })
   }
   const pressCursor = () => cursorShown && gsap.to(cursor, { scale: 0.78, duration: 0.2 })
   const releaseCursor = () => cursorShown && gsap.to(cursor, { scale: 1, duration: 0.3 })
