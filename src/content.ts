@@ -99,17 +99,35 @@ export const steps = [
   }
 ] as const
 
-export const deck = [
-  { image: "img/studio-editor.jpg", alt: "A code editor open on a route re-planning function" },
-  { image: "img/studio-tests.jpg", alt: "A terminal showing 135 passing tests, a build and a deploy" },
-  { image: "img/studio-review.jpg", alt: "An approved pull request with its diff and a review comment" },
-  { image: "img/studio-system.jpg", alt: "A design system sheet: colours, buttons, fields and type sizes" }
-] as const
-
-export const facts = [
-  { figure: "12", label: "people, all of whom ship" },
-  { figure: "41", label: "products released since 2017" },
-  { figure: "9 in 10", label: "clients come back for a second build" }
+/**
+ * What the studio stands for. Each principle has a card that shows it in the
+ * work itself, and the two are read together.
+ */
+export const principles = [
+  {
+    name: "Secure by default",
+    detail: "Access is checked, logged and encrypted from the first commit. It is never a phase at the end.",
+    image: "img/studio-editor.jpg",
+    alt: "Code that checks permission, writes an audit entry and decrypts a record"
+  },
+  {
+    name: "Proven before it ships",
+    detail: "Every release passes the full test suite on the way out. If a check fails, nothing goes live.",
+    image: "img/studio-tests.jpg",
+    alt: "A terminal showing every test passing, then a build and a deploy"
+  },
+  {
+    name: "Seen by a second engineer",
+    detail: "No change reaches production on one person's word. Someone else reads it, questions it and signs it.",
+    image: "img/studio-review.jpg",
+    alt: "An approved pull request with its diff and a review comment"
+  },
+  {
+    name: "Yours to keep",
+    detail: "The code, the accounts and the keys are in your name. When we finish, our own access is removed.",
+    image: "img/studio-handover.jpg",
+    alt: "A handover checklist: repository transferred, secrets rotated, studio access removed"
+  }
 ] as const
 
 export const footer = [

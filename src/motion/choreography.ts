@@ -266,41 +266,38 @@ export const choreograph = (
 
   const deckCards = all(".deck-card")
   let deckIndex = 0
-  const place = (card: HTMLElement, depth: number, animate: boolean) => {
-    const target = {
-      xPercent: depth * 7,
-      yPercent: depth * -6,
-      rotation: depth * 2.6 - 1.5,
-      scale: 1 - depth * 0.06,
-      zIndex: deckCards.length - depth,
-      filter: `brightness(${1 - depth * 0.2})`
-    }
-    if (animate) {
-      gsap.to(card, { ...target, duration: 0.9, ease: "expo.out", overwrite: true })
-    } else gsap.set(card, target)
-  }
+  const rest = (depth: number) => ({
+    xPercent: depth * 7,
+    yPercent: depth * -6,
+    rotation: depth * 2.6 - 1.5,
+    scale: 1 - depth * 0.06,
+    filter: `brightness(${1 - depth * 0.2})`
+  })
   const deal = (index: number, animate: boolean) => {
     const count = deckCards.length
     const forward = ((index - deckIndex) % count + count) % count === 1
     deckCards.forEach((card, i) => {
       const depth = ((i - index) % count + count) % count
       const wasTop = ((i - deckIndex) % count + count) % count === 0
-      if (animate && forward && wasTop) {
-        // Lift the top photo clear, then tuck it under the others.
-        gsap.timeline({ overwrite: true })
+      gsap.killTweensOf(card)
+      if (!animate) {
+        gsap.set(card, { ...rest(depth), zIndex: count - depth })
+      } else if (forward && wasTop) {
+        // The top card lifts clear, in front of everything, then goes under.
+        gsap.timeline()
+          .set(card, { zIndex: count + 1 })
           .to(card, { xPercent: -112, rotation: -14, duration: 0.45, ease: "power3.in" })
           .set(card, { zIndex: 0 })
-          .to(card, {
-            xPercent: depth * 7,
-            yPercent: depth * -6,
-            rotation: depth * 2.6 - 1.5,
-            scale: 1 - depth * 0.06,
-            filter: `brightness(${1 - depth * 0.2})`,
-            duration: 0.7,
-            ease: "expo.out"
-          })
+          .to(card, { ...rest(depth), duration: 0.7, ease: "expo.out" })
           .set(card, { zIndex: count - depth })
-      } else place(card, depth, animate)
+      } else {
+        // The order of the others is set at once, never tweened: two cards
+        // must not share a place in the stack, even for a frame. On a deal
+        // they wait for the top card to leave, so the next one is uncovered
+        // where it lies and then steps up.
+        gsap.set(card, { zIndex: count - depth })
+        gsap.to(card, { ...rest(depth), duration: 0.8, ease: "expo.out", delay: forward ? 0.32 : 0 })
+      }
     })
     deckIndex = index
   }

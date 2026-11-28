@@ -10,8 +10,7 @@ import { Html } from "@effect/ui/html"
 import { Effect, Queue, Schema, Stream } from "effect"
 import {
   CONTACT_PANEL,
-  deck,
-  facts,
+  principles,
   footer,
   sections,
   services,
@@ -83,6 +82,7 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedWorkStep: { by: Schema.Number },
   SettledWork: { index: Schema.Number },
   ClickedDeckStep: { by: Schema.Number },
+  ChosePrinciple: { index: Schema.Number },
   EnteredPanel: { panel: Schema.Number },
   StartedBackdrop: { renderer: Schema.Literals(["WebGPU", "WebGL 2", "none"]) }
 })
@@ -125,7 +125,8 @@ export const App = Html.component({
       $.evolve({ work: (index) => clamp(index + by, work.length) }),
     SettledWork: ($, { index }) => $.evolve({ work: index }),
     ClickedDeckStep: ($, { by }) =>
-      $.evolve({ deck: (index) => wrap(index + by, deck.length) }),
+      $.evolve({ deck: (index) => wrap(index + by, principles.length) }),
+    ChosePrinciple: ($, { index }) => $.evolve({ deck: index }),
     EnteredPanel: ($, { panel }) => $.evolve({ panel }),
     StartedBackdrop: ($, { renderer }) => $.evolve({ renderer })
   },
@@ -188,7 +189,7 @@ export const App = Html.component({
       h.div.class("panel-body").children(
       h.h1.children(...lines("Software,", "turned to", "tolerance.")),
       h.p.class("lede").attr("data-r", "fade").children(
-        "Lathe is a twelve-person studio in Rotterdam. We design, build and run web and mobile products for companies that cannot afford a second attempt."
+        "Lathe is a software studio in Rotterdam. We design, build and run web and mobile products for companies that cannot afford a second attempt."
       ),
       h.div.class("actions").attr("data-r", "fade").children(
         h.button
@@ -291,35 +292,41 @@ export const App = Html.component({
       h.div.class("panel-body").children(
       h.div.class("column").children(
         cross(),
-        h.h2.children(...lines("One room,", "twelve people")),
+        h.h2.children(...lines("Built to", "be trusted")),
         h.p.class("lede").attr("data-r", "fade").children(
-          "No account managers and no handoffs. The people in the first meeting are the people who write the code."
+          "Our software handles other people's money, schedules and records. Four rules hold on every project, whoever the client is."
         ),
-        h.dl.class("facts").children(
-          ...facts.map((fact) =>
-            h.div.children(
+        h.ol.class("principles").children(
+          ...principles.map((principle, index) =>
+            h.li.class("principle", index === model.deck && "is-shown").children(
               h.span.class("rule").attr("data-r", "rule"),
-              h.dt.attr("data-r", "fade").children(fact.figure),
-              h.dd.attr("data-r", "fade").children(fact.label)
+              h.h3.attr("data-r", "fade").children(
+                h.button
+                  .attr("type", "button")
+                  .attr("aria-expanded", index === model.deck ? "true" : "false")
+                  .on("click", AppMessage.ChosePrinciple({ index }))
+                  .children(principle.name)
+              ),
+              h.div.class("principle-detail").children(h.p.children(principle.detail))
             )
           )
         )
       ),
       h.div.class("deck").attr("data-r", "fade").children(
         h.div.class("deck-cards").children(
-          ...deck.map((photo) =>
+          ...principles.map((principle) =>
             h.div.class("deck-card").children(
-              h.img.attr("src", photo.image).attr("alt", photo.alt).attr("draggable", "false")
+              h.img.attr("src", principle.image).attr("alt", principle.alt).attr("draggable", "false")
             )
           )
         ),
         h.div.class("deck-controls").children(
           h.p.class("count").attr("aria-live", "polite").children(
             h.span.class("count-now").children(String(model.deck + 1)),
-            ` of ${deck.length}`
+            ` of ${principles.length}`
           ),
-          stepButton("Previous photo", LEFT, AppMessage.ClickedDeckStep({ by: -1 })),
-          stepButton("Next photo", RIGHT, AppMessage.ClickedDeckStep({ by: 1 }))
+          stepButton("Previous principle", LEFT, AppMessage.ClickedDeckStep({ by: -1 })),
+          stepButton("Next principle", RIGHT, AppMessage.ClickedDeckStep({ by: 1 }))
         )
       )
     )

@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The pictures on the site: product screens for the invented projects, and four
-     views of the work itself. Each .screen is 720 x 900, plus a margin, and is saved to
+     cards for what the studio stands for. Each .screen is 720 x 900, plus a margin, and is saved to
      public/img/<id>.jpg by design/shoot.cjs. -->
 <meta charset="utf-8" />
 <style>
@@ -87,35 +87,38 @@ screen('work-nocturne', '--bg:#120f1a;--fg:#eeeaf6;--dim:#8a829e;--acc:#b79cff;-
 
 // The work itself: an editor, a test run, a review, a component sheet
 screen('studio-editor', '--bg:#0e1012;--fg:#d7dae0;--dim:#6b7280;--acc:#6b84ff;--rule:#1c2026', `
-  <div class="bar row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label mono" style="margin-left:14px;color:var(--fg)">dispatch/replan.ts</span><span class="label mono" style="margin-left:18px">route.ts</span><span class="label mono" style="margin-left:18px">replan.test.ts</span></div>
-  <pre class="mono" style="padding:26px 30px"><span class="c">// Re-plan only the routes a delay actually touches.</span>
-<span class="k">export const</span> <span class="f">replan</span> = (
-  routes: <span class="n">ReadonlyArray</span>&lt;<span class="n">Route</span>&gt;,
-  delay: <span class="n">Delay</span>
-) =&gt;
+  <div class="bar row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label mono" style="margin-left:14px;color:var(--fg)">records/read.ts</span><span class="label mono" style="margin-left:18px">access.ts</span><span class="label mono" style="margin-left:18px">audit.ts</span></div>
+  <pre class="mono" style="padding:26px 30px"><span class="c">// Nobody reads a record without a right to it,</span>
+<span class="c">// and every read leaves a trace.</span>
+<span class="k">export const</span> <span class="f">readRecord</span> = (id: <span class="n">RecordId</span>) =&gt;
   <span class="n">Effect</span>.<span class="f">gen</span>(<span class="k">function</span>*() {
-    <span class="k">const</span> solver = <span class="k">yield</span>* <span class="n">Solver</span>
-    <span class="k">const</span> touched = routes.<span class="f">filter</span>((route) =&gt;
-      route.stops.<span class="f">some</span>((stop) =&gt;
-        stop.depot === delay.depot &&
-        stop.eta &gt; delay.from
-      )
-    )
-    <span class="k">if</span> (touched.length === <span class="s">0</span>) <span class="k">return</span> routes
+    <span class="k">const</span> actor = <span class="k">yield</span>* <span class="n">CurrentActor</span>
 
-    <span class="k">const</span> next = <span class="k">yield</span>* solver.<span class="f">solve</span>(touched, {
-      budget: <span class="s">"400 millis"</span>,
-      keep: <span class="s">"driver"</span>
+    <span class="k">yield</span>* <span class="n">Access</span>.<span class="f">require</span>(actor, <span class="s">"record:read"</span>, id)
+
+    <span class="k">const</span> sealed = <span class="k">yield</span>* <span class="n">Records</span>.<span class="f">get</span>(id)
+    <span class="k">const</span> key = <span class="k">yield</span>* <span class="n">Keys</span>.<span class="f">forTenant</span>(actor.tenant)
+
+    <span class="k">yield</span>* <span class="n">Audit</span>.<span class="f">write</span>({
+      actor: actor.id,
+      action: <span class="s">"record:read"</span>,
+      record: id,
+      reason: actor.reason
     })
-    <span class="k">yield</span>* <span class="n">Effect</span>.<span class="f">logInfo</span>(<span class="s">"replanned"</span>, {
-      routes: touched.length,
-      saved: <span class="f">minutesSaved</span>(touched, next)
-    })
-    <span class="k">return</span> <span class="f">merge</span>(routes, next)
+
+    <span class="k">return</span> <span class="k">yield</span>* <span class="f">open</span>(sealed, key)
   }).<span class="f">pipe</span>(
-    <span class="n">Effect</span>.<span class="f">withSpan</span>(<span class="s">"dispatch.replan"</span>),
-    <span class="n">Effect</span>.<span class="f">timeout</span>(<span class="s">"2 seconds"</span>)
-  )</pre>`);
+    <span class="n">Effect</span>.<span class="f">withSpan</span>(<span class="s">"records.read"</span>),
+    <span class="c">// A refusal says nothing about what exists.</span>
+    <span class="n">Effect</span>.<span class="f">mapError</span>(() =&gt; <span class="k">new</span> <span class="n">NotFound</span>())
+  )
+
+<span class="c">// access.ts</span>
+<span class="k">export const</span> policy = <span class="n">Policy</span>.<span class="f">make</span>({
+  <span class="s">"record:read"</span>: [<span class="s">"nurse"</span>, <span class="s">"doctor"</span>],
+  <span class="s">"record:export"</span>: [<span class="s">"records-officer"</span>],
+  default: <span class="s">"deny"</span>
+})</pre>`);
 
 screen('studio-tests', '--bg:#08090a;--fg:#cfd3d8;--dim:#6b7280;--acc:#6fd08c;--rule:#1c2026', `
   <div class="bar row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label mono" style="margin-left:14px">pnpm test</span></div>
@@ -152,14 +155,17 @@ screen('studio-review', '--bg:#0f1115;--fg:#dfe2e8;--dim:#7a8190;--acc:#6b84ff;-
   <div class="pad" style="padding-top:22px"><div style="border:1px solid var(--rule);padding:16px 18px"><div class="label">Review, line 6</div><p style="margin-top:6px">400 ms is under the dispatcher's patience. Median re-plan in staging went from 1.9 s to 0.3 s.</p></div>
   <div class="row" style="gap:10px;margin-top:16px"><span class="chip" style="border-color:#6fd08c;color:#6fd08c">Checks passed</span><span class="chip">Preview deployed</span></div></div>`);
 
-screen('studio-system', '--bg:#15181c;--fg:#e8e6e0;--dim:#8f949d;--acc:#6b84ff;--rule:#2a2e35', `
-  <div class="pad"><div class="row between"><h4>Components</h4><span class="label mono">v4.2</span></div>
-  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:26px">${['#0e1012', '#15181c', '#2a2e35', '#8f949d', '#e8e6e0', '#6b84ff'].map(c => `<div><div style="aspect-ratio:1;background:${c};border:1px solid var(--rule)"></div><div class="label mono" style="margin-top:6px;font-size:11px">${c}</div></div>`).join('')}</div>
-  <div class="line" style="margin:26px 0"></div>
-  <div class="row" style="gap:12px;flex-wrap:wrap"><span style="padding:12px 22px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:500">Primary</span><span style="padding:12px 22px;border-radius:99px;border:1px solid var(--dim)">Secondary</span><span style="padding:12px 22px;border-radius:99px;background:var(--acc);color:#fff;font-weight:500">Confirm</span><span style="padding:12px 22px;border-radius:99px;border:1px solid var(--rule);color:var(--dim)">Disabled</span></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px"><div><div class="label">Email</div><div style="margin-top:6px;padding:13px 14px;border:1px solid var(--rule)">name@company.nl</div></div><div><div class="label">Depot</div><div style="margin-top:6px;padding:13px 14px;border:2px solid var(--acc)" class="row between"><span>Moerdijk</span><span class="dim">▾</span></div></div></div>
-  <div class="row" style="gap:22px;margin-top:26px"><div class="row" style="gap:10px"><span style="width:44px;height:24px;border-radius:99px;background:var(--acc);position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff"></i></span>Notify drivers</div><div class="row" style="gap:10px"><span style="width:20px;height:20px;border:2px solid var(--fg)"></span>Keep driver</div></div>
-  <div class="line" style="margin:26px 0"></div>
-  <div style="font-size:54px;font-stretch:112%;font-weight:650;letter-spacing:-.02em;line-height:1">Display 54</div><div style="font-size:30px;font-weight:500;margin-top:12px">Heading 30</div><div style="margin-top:10px">Body 15. One set of components, in code and in Figma.</div><div class="label" style="margin-top:8px">Caption 13</div>
-  <div class="row" style="gap:8px;margin-top:26px">${[4, 8, 12, 16, 24, 32, 48].map(n => `<div style="text-align:center"><div style="width:${n}px;height:${n}px;background:var(--acc)"></div><div class="label mono" style="font-size:11px;margin-top:6px">${n}</div></div>`).join('')}</div></div>`);
+screen('studio-handover', '--bg:#101412;--fg:#e6ebe7;--dim:#7d8a83;--acc:#6fd08c;--rule:#222a26', `
+  <div class="pad"><div class="label">Handover</div><h4 style="margin-top:6px">Relay, to Vlot Logistics</h4>
+  <div class="row" style="gap:10px;margin-top:14px"><span class="chip on">Complete</span><span class="chip">Signed by both sides</span></div></div>
+  <div class="line"></div>
+  <div class="pad" style="padding-top:8px;padding-bottom:8px">${[
+    ['Source code', 'Repository moved to your organisation, with its full history'],
+    ['Cloud accounts', 'Billing and ownership in your name from the first day'],
+    ['Secrets', 'Every key rotated. The old ones no longer work'],
+    ['Runbook', 'How to deploy, roll back and answer an alert, in writing'],
+    ['Licences', 'Every dependency checked. Nothing that binds you'],
+    ['Data', 'Our test copies destroyed, with a record of when']
+  ].map(r => `<div class="row" style="gap:18px;padding:17px 0;border-bottom:1px solid var(--rule);align-items:flex-start"><svg width="24" height="24" viewBox="0 0 24 24" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="11" fill="none" stroke="#6fd08c" stroke-width="1.5"/><path d="M7 12.5l3.5 3.5L17 9" fill="none" stroke="#6fd08c" stroke-width="2"/></svg><div><div style="font-size:18px;font-weight:500">${r[0]}</div><div class="dim" style="margin-top:3px">${r[1]}</div></div></div>`).join('')}</div>
+  <div class="pad" style="padding-top:22px"><div style="border:1px solid var(--acc);padding:20px 22px" class="row between"><div><div class="label">Lathe's access to production</div><h4 class="acc" style="margin-top:4px">Removed</h4></div><div class="label mono" style="text-align:right">14 Nov 2026<br>09:41</div></div></div>`);
 </script>

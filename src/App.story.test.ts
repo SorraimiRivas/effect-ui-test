@@ -2,7 +2,7 @@ import { Story } from "@effect/ui/testing"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { App, AppMessage } from "./App.ts"
-import { deck, work } from "./content.ts"
+import { principles, work } from "./content.ts"
 
 // A Story drives `update` alone: no browser, no GSAP, no three.js.
 describe("App", () => {
@@ -41,9 +41,12 @@ describe("App", () => {
     Effect.gen(function*() {
       const s = yield* Story.make(App, {})
       s.send(AppMessage.ClickedDeckStep({ by: -1 }))
-      assert.strictEqual(s.model.deck, deck.length - 1)
+      assert.strictEqual(s.model.deck, principles.length - 1)
       s.send(AppMessage.ClickedDeckStep({ by: 1 }))
       assert.strictEqual(s.model.deck, 0)
+      // Choosing a principle by name puts its card on top.
+      s.send(AppMessage.ChosePrinciple({ index: 2 }))
+      assert.strictEqual(s.model.deck, 2)
     }))
 
   it.effect("records the panel in view and the renderer that started", () =>
