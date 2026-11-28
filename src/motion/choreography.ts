@@ -67,7 +67,7 @@ const poses = [
 const HOLD = 0.55
 const CROSSING = 1
 // A wipe carries the part the whole width of the screen, so it gets more scroll.
-const WIPE = 1.6
+const WIPE = 2.1
 
 export const choreograph = (
   root: HTMLElement,
@@ -405,14 +405,14 @@ export const choreograph = (
         // ── The part crosses the screen, and the next panel follows it across.
         const fromRight = i % 4 === 1
         master
-          .fromTo(rig, here, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 1.5, ease: "sine.inOut", ...lazy }, start + 0.05)
+          .fromTo(rig, here, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 2, ease: "sine.inOut", ...lazy }, start + 0.05)
           .fromTo(
             grounds[i + 1]!,
             { clipPath: fromRight ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)" },
             { clipPath: "inset(0% 0% 0% 0%)", duration: 0.62, ease: "power3.inOut" },
-            start + 0.5
+            start + 0.75
           )
-        revealAt.push(start + 1)
+        revealAt.push(start + 1.4)
       }
       labels.push(start + (kind === "wipe" ? WIPE : CROSSING))
     })
@@ -447,12 +447,14 @@ export const choreograph = (
       trigger: root.querySelector(".track"),
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.9,
+      // A long, soft catch-up, so the piece glides to where the scroll is.
+      scrub: 1.6,
       snap: {
         snapTo: labels.map((label) => label / total),
-        duration: { min: 0.35, max: 0.9 },
+        // Settling on a panel is slow enough to watch the piece arrive.
+        duration: { min: 0.8, max: 2.4 },
         delay: 0.18,
-        ease: "power2.inOut",
+        ease: "sine.inOut",
         // Snap to the nearest panel, however fast the scroll was.
         inertia: false
       },
@@ -520,8 +522,8 @@ export const choreograph = (
       }
       gsap.to(window, {
         scrollTo: y,
-        duration: gsap.utils.clamp(1.7, 2.8, Math.abs(y - window.scrollY) / 800),
-        ease: "power2.inOut",
+        duration: gsap.utils.clamp(2.4, 3.6, Math.abs(y - window.scrollY) / 650),
+        ease: "sine.inOut",
         overwrite: true
       })
     }

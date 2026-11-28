@@ -694,7 +694,7 @@ h3 {
 
   .track {
     /* The length of the scroll. The timeline in choreography.ts spans it. */
-    height: 1000vh;
+    height: 1100vh;
   }
 
   /* On the stage the part passes behind the header, so it carries no ground. */
