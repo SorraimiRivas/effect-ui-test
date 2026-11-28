@@ -180,8 +180,14 @@ export const choreograph = (
   const lean = gsap.quickTo(track, "skewX", { duration: 0.5, ease: "power3.out" })
 
   const measure = () => {
-    const overflow = Math.max(0, track.scrollWidth - viewport.clientWidth)
-    stops = workCards.map((card) => -Math.min(card.offsetLeft, overflow))
+    // The room the cards have is the viewport without its side padding. Counting
+    // the padding as room left the last card cut off at the right.
+    const style = getComputedStyle(viewport)
+    const room = viewport.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const overflow = Math.max(0, track.scrollWidth - room)
+    // Each card's own offset along the track, wherever the track itself sits.
+    const first = workCards[0]?.offsetLeft ?? 0
+    stops = workCards.map((card) => -Math.min(card.offsetLeft - first, overflow))
     return { minX: -overflow, maxX: 0 }
   }
   const nearest = (x: number) =>
