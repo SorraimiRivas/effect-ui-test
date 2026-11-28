@@ -264,7 +264,7 @@ export const App = Html.component({
       h.div.class("panel-body").children(
       h.h1.children(...lines("Make your", "move.")),
       h.p.class("lede").attr("data-r", "fade").children(
-        "Lathe designs and builds custom software for web and mobile, and modernises the systems you already depend on. ",
+        "We design and build custom software for web and mobile, and modernise the systems you already depend on. ",
         h.strong.children("AI meets experience:"),
         " AI accelerates the drafting and the testing, while senior engineers review every change and stand behind what ships."
       ),
