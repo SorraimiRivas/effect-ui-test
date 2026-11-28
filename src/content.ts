@@ -32,44 +32,167 @@ export const services = [
 ] as const
 
 /**
- * Case studies: real projects. A project that is live carries the address of
- * the real site, and its card links there.
+ * Case studies: real projects. Each has a page of its own, with three reasons
+ * the design works. `live` is the address of a project that is running in the
+ * world; only those carry the gold piece.
  */
-export const work: ReadonlyArray<{
-  readonly image: string
-  readonly alt: string
+export interface CaseStudy {
+  readonly slug: string
   readonly name: string
-  readonly client: string
+  readonly summary: string
+  readonly alt: string
+  /** How this page moves: each case study has its own way of arriving. */
+  readonly style: "receipt" | "route" | "terminal" | "phones"
+  readonly facts: ReadonlyArray<readonly [label: string, value: string]>
+  readonly points: ReadonlyArray<{
+    readonly title: string
+    readonly text: string
+    readonly image: string
+    readonly alt: string
+  }>
   readonly live?: string
-}> = [
+}
+
+export const cases: ReadonlyArray<CaseStudy> = [
   {
-    image: "img/case-azenta.jpg",
-    alt: "Azenta's landing page: a dark green hero that reads Vende, cuadra y cobra. Sin libreta.",
+    slug: "azenta",
     name: "Azenta",
-    client: "Point of sale, stock and store credit for Dominican shops",
-    live: "https://www.azentapp.com/"
+    summary: "Point of sale, stock and store credit for Dominican shops",
+    alt: "Azenta's landing page: a dark green hero that reads Vende, cuadra y cobra. Sin libreta.",
+    style: "receipt",
+    facts: [
+      ["Sector", "Neighbourhood retail, Dominican Republic"],
+      ["Platform", "Web app and landing site"],
+      ["Scope", "Product, brand and landing design"]
+    ],
+    points: [
+      {
+        title: "It speaks from behind the counter",
+        text: "The headline names the thing it replaces: the notebook. Sell, balance the till, collect what you are owed. Store credit, the fiao every colmado runs on, is a first-class feature and not an afterthought.",
+        image: "img/cases/azenta-1.jpg",
+        alt: "Azenta sections showing the till balance and who owes what, each drawn as a receipt"
+      },
+      {
+        title: "The receipt is the design system",
+        text: "Every idea on the page arrives on the same slip of paper: one width, a figure at the top, a perforated stub that states the outcome. A shop owner already knows how to read it.",
+        image: "img/cases/azenta-2.jpg",
+        alt: "The electronic invoicing section, with a receipt showing a fiscal voucher being accepted"
+      },
+      {
+        title: "The hard part is said plainly",
+        text: "Electronic invoicing is the reason many shops must change this year, so it gets its own band and its own receipt. Prices are three plans with no small print, and the main button opens WhatsApp, because that is where these owners already do business.",
+        image: "img/cases/azenta-3.jpg",
+        alt: "Azenta's three pricing plans"
+      }
+    ]
   },
   {
-    image: "img/case-kasara.jpg",
-    alt: "Kasara Cargo's home page: a container ship at sea under the line Logística inteligente, entrega confiable.",
+    slug: "kasara",
     name: "Kasara Cargo",
-    client: "A new site for a customs and freight agent in Santo Domingo",
-    live: "https://kasarard.com.do/"
+    summary: "A new site for a customs and freight agent in Santo Domingo",
+    alt: "Kasara Cargo's home page: a container ship at sea under the line Logística inteligente, entrega confiable.",
+    style: "route",
+    facts: [
+      ["Sector", "Freight forwarding and customs"],
+      ["Platform", "Marketing site, four pages"],
+      ["Scope", "Redesign, written in Spanish"]
+    ],
+    points: [
+      {
+        title: "One promise, then the proof",
+        text: "The hero makes a single claim over a single photograph. Directly under it sits what an importer checks first: a licensed customs agent, a direct line to the customs authority, a partner network at both ends.",
+        image: "img/cases/kasara-1.jpg",
+        alt: "Kasara's list of five services beside a photograph of a container terminal"
+      },
+      {
+        title: "The page is the route",
+        text: "Cargo moves in four stages, so the page does too. A line fills as you scroll and each stage lights when the line reaches it. The structure of the service is the structure of the reading.",
+        image: "img/cases/kasara-2.jpg",
+        alt: "Four numbered delivery stages and the industries Kasara serves"
+      },
+      {
+        title: "People, and one easy question",
+        text: "You see who will handle your shipment before you are asked for anything. The quote form then needs only a name and one way to reach you. Everything else is optional, and WhatsApp is never more than a tap away.",
+        image: "img/cases/kasara-3.jpg",
+        alt: "Portraits of three members of the Kasara team"
+      }
+    ]
   },
   {
-    image: "img/case-fungi.jpg",
-    alt: "Fungi's landing page: AI-augmented QA excellence, above a code editor and a test runner",
+    slug: "fungi",
     name: "Fungi",
-    client: "Senior QA engineers working alongside AI, sold as a service",
-    live: "https://fungitech.com.do/"
+    summary: "Senior QA engineers working alongside AI, sold as a service",
+    alt: "Fungi's landing page: AI-augmented QA excellence, above a code editor and a test runner",
+    style: "terminal",
+    facts: [
+      ["Sector", "Software quality assurance"],
+      ["Platform", "Marketing site"],
+      ["Scope", "Build and launch"]
+    ],
+    live: "https://fungitech.com.do/",
+    points: [
+      {
+        title: "It shows the work, not a promise",
+        text: "The first thing on the page after the headline is the product doing its job: source code on one side, the tests that check it on the other. A buyer sees what they are paying for before reading a word about it.",
+        image: "img/cases/fungi-1.jpg",
+        alt: "A code editor showing a token validation function"
+      },
+      {
+        title: "Two voices, one sentence",
+        text: "People speak in a rounded sans. The machine speaks in a monospace, in green. The headline uses both, so the idea of engineers and AI working together is set in the type itself.",
+        image: "img/cases/fungi-3.jpg",
+        alt: "The headline AI-augmented QA excellence, set in two typefaces"
+      },
+      {
+        title: "One thing to do next",
+        text: "There are two buttons and they do not compete: start, or see how it works. Nothing else on the first screen asks for attention.",
+        image: "img/cases/fungi-2.jpg",
+        alt: "A test runner panel beside the code editor"
+      }
+    ]
   },
   {
-    image: "img/case-edesur.jpg",
-    alt: "Two screens of the Edesur Móvil redesign: the bill on the home screen, and a claim being tracked in dark mode",
+    slug: "edesur",
     name: "Edesur Móvil",
-    client: "An audit of a power utility's app, and a proposal to rebuild it"
+    summary: "An audit of a power utility's app, and a design to rebuild it",
+    alt: "Two screens of the Edesur Móvil redesign: the bill on the home screen, and a claim being tracked in dark mode",
+    style: "phones",
+    facts: [
+      ["Sector", "Electric utility"],
+      ["Platform", "iOS and Android app"],
+      ["Scope", "Audit, design system, five rounds of screens"]
+    ],
+    points: [
+      {
+        title: "The bill comes first",
+        text: "People open a utility app to answer one question: how much, and by when. The home screen is that answer. The amount, a line that shows how many days are left, and one button to pay it.",
+        image: "img/cases/edesur-1.jpg",
+        alt: "The home screen: November's bill, a due-date line and a Pay button"
+      },
+      {
+        title: "Every tab has one job",
+        text: "Earlier rounds kept every service on the home screen. The fifth moved them out: paying lives in Pagos, looking things up lives in Consultas. The home screen keeps only what is urgent.",
+        image: "img/cases/edesur-2.jpg",
+        alt: "The Pagos tab, listing ways to pay"
+      },
+      {
+        title: "A claim you can follow",
+        text: "A complaint is shown as a line with three steps and the one you are on. If you would rather talk, WhatsApp opens with your contract and case number already attached. It was designed in dark mode from the start, not added later.",
+        image: "img/cases/edesur-4.jpg",
+        alt: "A claim being tracked through three steps, in dark mode"
+      }
+    ]
   }
 ]
+
+/** The home page's carousel shows the same projects, by their card pictures. */
+export const work = cases.map((study) => ({
+  image: `img/case-${study.slug}.jpg`,
+  alt: study.alt,
+  name: study.name,
+  client: study.summary,
+  slug: study.slug
+}))
 
 export const steps = [
   {

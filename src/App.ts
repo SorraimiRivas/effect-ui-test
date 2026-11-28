@@ -5,7 +5,7 @@
  * `Choreograph` runs GSAP over the markup, `RunBackdrop` runs three.js on the
  * canvas. What they report comes back as Messages.
  */
-import { Component, Head, Mount, UiSchema } from "@effect/ui"
+import { Component, Head, Mount, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Effect, Queue, Schema, Stream } from "effect"
 import {
@@ -17,6 +17,7 @@ import {
   steps,
   work
 } from "./content.ts"
+import { CaseStudies } from "./CaseStudies.ts"
 import type { StageEvent } from "./motion/choreography.ts"
 import { outline } from "./motion/pieces.ts"
 import type { Backend } from "./motion/turnedPart.ts"
@@ -73,7 +74,8 @@ export const AppModel = Schema.Struct({
   deck: Schema.Number,
   panel: Schema.Number,
   travel: Schema.Struct({ panel: Schema.Number, count: Schema.Number }),
-  renderer: Schema.Literals(["starting", "WebGPU", "WebGL 2", "none"])
+  renderer: Schema.Literals(["starting", "WebGPU", "WebGL 2", "none"]),
+  route: Schema.String
 })
 export type AppModel = typeof AppModel.Type
 
@@ -85,7 +87,8 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedDeckStep: { by: Schema.Number },
   ChosePrinciple: { index: Schema.Number },
   EnteredPanel: { panel: Schema.Number },
-  StartedBackdrop: { renderer: Schema.Literals(["WebGPU", "WebGL 2", "none"]) }
+  StartedBackdrop: { renderer: Schema.Literals(["WebGPU", "WebGL 2", "none"]) },
+  ChangedRoute: { route: Schema.String }
 })
 
 const wrap = (index: number, count: number) => ((index % count) + count) % count
@@ -104,10 +107,14 @@ const rendererLine = (renderer: AppModel["renderer"]) => {
 
 export const App = Html.component({
   name: "App",
+  // The part of the address after the #: empty for the home page, `work`
+  // for the list of case studies, `work-azenta` for one of them.
+  props: Schema.Struct({ route: Schema.String }),
   model: AppModel,
   message: AppMessage
 }).make({
-  init: () => ({
+  init: ($) => ({
+    route: $.props.route,
     menuOpen: false,
     work: 0,
     deck: 0,
@@ -129,8 +136,27 @@ export const App = Html.component({
       $.evolve({ deck: (index) => wrap(index + by, principles.length) }),
     ChosePrinciple: ($, { index }) => $.evolve({ deck: index }),
     EnteredPanel: ($, { panel }) => $.evolve({ panel }),
-    StartedBackdrop: ($, { renderer }) => $.evolve({ renderer })
+    StartedBackdrop: ($, { renderer }) => $.evolve({ renderer }),
+    ChangedRoute: ($, { route }) => $.evolve({ route, menuOpen: false })
   },
+  subscriptions: () => [
+    // The address is the one piece of state the browser owns. Follow it.
+    Subscription.make(
+      "route",
+      Stream.callback<typeof AppMessage.Type>((queue) =>
+        Effect.acquireRelease(
+          Effect.sync(() => {
+            const changed = () => {
+              Queue.offerUnsafe(queue, AppMessage.ChangedRoute({ route: location.hash.slice(1) }))
+            }
+            window.addEventListener("hashchange", changed)
+            return changed
+          }),
+          (changed) => Effect.sync(() => window.removeEventListener("hashchange", changed))
+        )
+      )
+    )
+  ],
   head: ({ model }) => [
     Head.title(
       model.panel === 0
@@ -139,6 +165,14 @@ export const App = Html.component({
     )
   ],
   view: (h, model) => {
+    // The case studies are pages of their own. A different element from the
+    // home page's root, so nothing of one is reused for the other.
+    if (model.route.startsWith("work")) {
+      return h.section.class("casebook-host").children(
+        CaseStudies(h, { props: { route: model.route } })
+      )
+    }
+
     // The mark a panel draws before anything else in it appears: the outline
     // of the chess piece that stands on that panel.
     const mark = (piece: number) =>
@@ -245,7 +279,11 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("work-head").children(
-        h.div.children(mark(2), h.h2.children(...lines("Case studies"))),
+        h.div.children(
+          mark(2),
+          h.h2.children(...lines("Case studies")),
+          h.a.class("all-cases").attr("href", "#work").attr("data-r", "fade").children(roll("See all four in full"))
+        ),
         h.div.class("work-controls").attr("data-r", "fade").children(
           h.p.class("count").attr("aria-live", "polite").children(
             h.span.class("count-now").children(String(model.work + 1)),
@@ -270,16 +308,10 @@ export const App = Html.component({
               h.div.class("work-caption").attr("data-r", "fade").children(
                 h.h3.children(project.name),
                 h.p.children(project.client),
-                // A live project links to the real site. The rest say what they are.
-                project.live === undefined
-                  ? h.p.class("work-state").children("Proposal")
-                  : h.a
-                    .class("work-state is-live")
-                    .attr("href", project.live)
-                    .attr("target", "_blank")
-                    .attr("rel", "noopener")
-                    .attr("aria-label", `${project.name}, open the live site`)
-                    .children(h.span.class("live-dot").attr("aria-hidden", "true"), roll("Live site"))
+                h.a
+                  .class("work-state is-live")
+                  .attr("href", `#work-${project.slug}`)
+                  .children(roll("Read the case"))
               )
             )
           )

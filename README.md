@@ -62,6 +62,17 @@ that was asked for.
   its number and one `progress` value, so nothing is stored per particle.
 - The moment the particles settle, the real page takes over from its likeness.
 
+### Case studies
+
+The address after the `#` picks the page: nothing for the home page, `#work`
+for the list of case studies, `#work-azenta` and so on for each one. These are
+ordinary scrolling pages ([`src/CaseStudies.ts`](src/CaseStudies.ts)), and
+each case study arrives in a way borrowed from its subject
+([`src/motion/caseMotion.ts`](src/motion/caseMotion.ts)): Azenta's pictures
+print like a till roll, Kasara's line fills as you scroll, Fungi's headings
+are typed, and Edesur's five screens drift at different speeds. A project that
+is live carries a gold chess piece that links to the real site.
+
 ## How the three libraries meet
 
 | File | What it holds |

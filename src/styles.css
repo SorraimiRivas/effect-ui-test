@@ -578,14 +578,7 @@ h3 {
   cursor: pointer;
 }
 
-/* A small lamp: this one is running in the world. */
-.live-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: #5fd38a;
-  box-shadow: 0 0 0 0.2rem rgb(95 211 138 / 0.18);
-}
+
 
 /* ---- process -------------------------------------------------------------------- */
 
@@ -759,6 +752,350 @@ h3 {
   display: inline-block;
   padding-bottom: 0;
   margin-bottom: 0;
+}
+
+.all-cases {
+  display: inline-block;
+  margin-top: 0.9rem;
+  color: var(--dim);
+  text-underline-offset: 0.3em;
+}
+
+.all-cases:hover,
+.work-caption .work-state.is-live:hover {
+  color: var(--chalk);
+}
+
+/* ---- case studies: pages of their own -------------------------------------------- */
+
+.casebook {
+  /* Each case study borrows the ground and the accent of its own project. */
+  --case-ground: var(--ink);
+  --case-accent: var(--blue);
+  min-height: 100svh;
+  padding: 0 var(--pad) 6rem;
+  background: var(--case-ground);
+}
+
+.casebook[data-style="receipt"] {
+  --case-ground: #0c2a1f;
+  --case-accent: #b9f26b;
+}
+
+.casebook[data-style="route"] {
+  --case-ground: #23281a;
+  --case-accent: #deaca0;
+}
+
+.casebook[data-style="terminal"] {
+  --case-ground: #12141b;
+  --case-accent: #8ccf4d;
+}
+
+.casebook[data-style="phones"] {
+  --case-ground: #0b1e3f;
+  --case-accent: #ed742f;
+}
+
+[data-c] {
+  visibility: hidden;
+}
+
+.case-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  height: var(--top);
+}
+
+.case-top a {
+  color: var(--chalk);
+  text-decoration: none;
+}
+
+.case-top nav a {
+  color: var(--dim);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.case-top nav a:hover {
+  color: var(--chalk);
+}
+
+.case-intro,
+.case-hero {
+  display: grid;
+  gap: 1.75rem;
+  padding: clamp(3rem, 12vh, 8rem) 0 clamp(2.5rem, 8vh, 5rem);
+}
+
+.casebook h1 {
+  font-size: clamp(3.5rem, 13vw, 13rem);
+  line-height: 0.88;
+}
+
+.casebook .lede {
+  color: rgb(232 230 224 / 0.74);
+}
+
+/* The mark of a project that is live: a gold piece, in play. */
+.in-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  justify-self: start;
+  color: var(--chalk);
+  text-decoration: none;
+  perspective: 30rem;
+}
+
+.in-play > span {
+  display: grid;
+  line-height: 1.25;
+}
+
+.in-play strong {
+  color: #e6c36a;
+  font-weight: 600;
+}
+
+.in-play span span {
+  color: var(--dim);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.in-play:hover span span {
+  color: var(--chalk);
+}
+
+.gold-piece {
+  width: 2.1rem;
+  height: 2.5rem;
+  fill: #d8b25a;
+  stroke: #f6e3a6;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  overflow: visible;
+  filter: drop-shadow(0 0 0.5rem rgb(216 178 90 / 0.45));
+}
+
+/* the list */
+.case-list {
+  display: grid;
+  gap: clamp(4rem, 14vh, 9rem);
+}
+
+.case-row {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.case-row-link {
+  display: grid;
+  gap: 1.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.case-row-words h2 {
+  font-size: clamp(2.75rem, 9vw, 8.5rem);
+  line-height: 0.92;
+}
+
+.case-row-words p {
+  margin-top: 0.8rem;
+  max-width: 30rem;
+  color: var(--dim);
+}
+
+.case-row-shot,
+.case-cover,
+.case-point figure {
+  margin: 0;
+  overflow: hidden;
+  background: var(--plate);
+}
+
+.case-row-shot {
+  aspect-ratio: 16 / 9;
+}
+
+.case-row-shot img,
+.case-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+/* one case study */
+.case-facts {
+  display: grid;
+  gap: 1rem 2.5rem;
+  margin-top: 1rem;
+}
+
+.case-facts > div {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.case-facts dt {
+  color: var(--case-accent);
+  font-size: 0.9375rem;
+}
+
+.case-facts dd {
+  margin-top: 0.2rem;
+}
+
+.case-cover {
+  margin-inline: calc(var(--pad) * -1);
+  aspect-ratio: 16 / 10;
+}
+
+.case-phones {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2vw, 2rem);
+  margin-inline: calc(var(--pad) * -0.5);
+  padding-block: 6vh;
+}
+
+.case-phones img {
+  width: 100%;
+  border-radius: clamp(0.6rem, 1.6vw, 1.6rem);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.4);
+}
+
+.case-points {
+  position: relative;
+  display: grid;
+  gap: clamp(4rem, 14vh, 9rem);
+  padding-top: clamp(4rem, 14vh, 9rem);
+}
+
+.case-points-title {
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  color: var(--case-accent);
+}
+
+.case-line {
+  display: none;
+}
+
+.case-point {
+  display: grid;
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.case-point h3 {
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  font-stretch: 112%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+.case-point p {
+  margin-top: 1rem;
+  max-width: 32rem;
+  color: rgb(232 230 224 / 0.78);
+}
+
+.case-point figure img {
+  width: 100%;
+}
+
+.casebook[data-style="phones"] .case-point figure {
+  justify-self: center;
+  width: min(100%, 19rem);
+  border-radius: 1.6rem;
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.4);
+}
+
+.casebook[data-style="terminal"] .case-point h3 {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-stretch: normal;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--case-accent);
+}
+
+.case-next {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: clamp(5rem, 16vh, 10rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  color: inherit;
+  text-decoration: none;
+}
+
+.case-next span {
+  color: var(--dim);
+}
+
+.case-next strong {
+  font-size: clamp(3rem, 11vw, 10rem);
+  font-stretch: 112%;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 0.92;
+  transition: color 240ms;
+}
+
+.case-next:hover strong {
+  color: var(--case-accent);
+}
+
+@media (min-width: 60rem) {
+  .case-row-link {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: end;
+    gap: 3rem;
+  }
+
+  .case-row:nth-child(even) .case-row-words {
+    order: 2;
+  }
+
+  .case-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .case-point {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 4rem;
+  }
+
+  .case-point:nth-of-type(even) .case-point-words {
+    order: 2;
+  }
+
+  /* Kasara's line runs down the middle, between the words and the pictures. */
+  .casebook[data-style="route"] .case-line {
+    position: absolute;
+    top: 16rem;
+    bottom: 0;
+    left: 41%;
+    display: block;
+    width: 2px;
+    background: var(--rule);
+  }
+
+  .case-line span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--case-accent);
+    transform-origin: 50% 0;
+  }
 }
 
 /* A place held for a feature that is not built yet. */
