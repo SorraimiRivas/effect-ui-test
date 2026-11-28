@@ -196,6 +196,32 @@ export const App = Html.component({
         )
       )
 
+    // A screenshot of a site sits in a browser window, and a screen of an app
+    // in a phone. The frames are drawn here, so they stay sharp at any size.
+    const browser = (src: string, alt: string, address: string) =>
+      h.div.class("browser").children(
+        h.div.class("browser-bar").attr("aria-hidden", "true").children(
+          h.span.class("browser-dots").children(h.span, h.span, h.span),
+          h.span.class("browser-address").children(address)
+        ),
+        h.img.attr("src", src).attr("alt", alt).attr("draggable", "false")
+      )
+    const phone = (screen: number, alt: string) =>
+      h.div.class("phone").attr("data-screen", String(screen)).children(
+        h.div.class("phone-status").attr("aria-hidden", "true").children(
+          h.span.class("phone-time").children("9:41"),
+          h.span.class("phone-island"),
+          h.svg.class("phone-icons").attr("viewBox", "0 0 68 14").children(
+            h.path.attr("d", "M0 9.5h3.2V13H0zM5 7h3.2v6H5zM10 4.5h3.2V13H10zM15 1.5h3.2V13H15z"),
+            h.path.class("is-line").attr("d", "M24.5 5.6a9.6 9.6 0 0 1 13 0M27 8.3a6 6 0 0 1 8 0M29.6 10.9a2.3 2.3 0 0 1 2.8 0"),
+            h.path.class("is-shell").attr("d", "M47.5 1.6h14a3.2 3.2 0 0 1 3.2 3.2v4.4a3.2 3.2 0 0 1-3.2 3.2h-14a3.2 3.2 0 0 1-3.2-3.2V4.8a3.2 3.2 0 0 1 3.2-3.2z"),
+            h.path.attr("d", "M47.8 3.4h13.4a1.7 1.7 0 0 1 1.7 1.7v3.8a1.7 1.7 0 0 1-1.7 1.7H47.8a1.7 1.7 0 0 1-1.7-1.7V5.1a1.7 1.7 0 0 1 1.7-1.7zM66 5v4a2.2 2.2 0 0 0 0-4z")
+          )
+        ),
+        h.img.attr("src", `img/cases/edesur-${screen}.jpg`).attr("alt", alt).attr("draggable", "false"),
+        h.span.class("phone-home").attr("aria-hidden", "true")
+      )
+
     // Button labels are plain: the stylesheet slides an arrow in beside them.
     const label = (text: string) => h.span.class("label").children(text)
 
@@ -303,8 +329,10 @@ export const App = Html.component({
         h.ul.class("work-track").children(
           ...work.map((project) =>
             h.li.class("work-card").children(
-              h.div.class("frame").attr("data-r", "card").children(
-                h.img.attr("src", project.image).attr("alt", project.alt).attr("draggable", "false")
+              h.div.class("frame", "plinth").attr("data-slug", project.slug).attr("data-r", "card").children(
+                ...(project.slug === "edesur"
+                  ? [phone(1, project.alt), phone(4, "")]
+                  : [browser(`img/cases/${project.slug}-hero.jpg`, project.alt, project.address)])
               ),
               h.a.class("work-caption").attr("href", `#work-${project.slug}`).attr("data-r", "fade").children(
                 h.h3.children(project.name),

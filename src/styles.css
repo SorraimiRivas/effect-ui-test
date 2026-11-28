@@ -698,16 +698,245 @@ h3 {
 }
 
 .frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.7) brightness(0.92);
-  transition: filter 400ms;
   pointer-events: none;
 }
 
-.work-card:hover .frame img {
-  filter: none;
+/* ---- how a project is shown: a ground in its own colour, with its site in a
+   browser window or its app in a phone. Sizes are in cqw, so one drawing
+   serves the carousel card, the list and the cover. ------------------------- */
+
+.plinth {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 70% 0%, var(--glow, rgb(255 255 255 / 0.08)), transparent 70%),
+    var(--tint, var(--plate));
+}
+
+.plinth[data-slug="azenta"] {
+  --tint: #173a2b;
+  --glow: rgb(185 242 107 / 0.22);
+}
+
+.plinth[data-slug="kasara"] {
+  --tint: #4a3a33;
+  --glow: rgb(222 172 160 / 0.4);
+}
+
+.plinth[data-slug="fungi"] {
+  --tint: #1b2a14;
+  --glow: rgb(140 207 77 / 0.35);
+}
+
+.plinth[data-slug="edesur"] {
+  --tint: #10203f;
+  --glow: rgb(237 116 47 / 0.28);
+}
+
+.browser {
+  overflow: hidden;
+  border-radius: 1.6cqw;
+  background: #1b1d21;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 4cqw 9cqw rgb(0 0 0 / 0.45);
+}
+
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  height: 5cqw;
+  padding-inline: 2cqw;
+  background: #24272c;
+}
+
+.browser-dots {
+  display: flex;
+  gap: 0.9cqw;
+}
+
+.browser-dots span {
+  width: 1.5cqw;
+  height: 1.5cqw;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+}
+
+.browser-address {
+  flex: 1;
+  max-width: 40cqw;
+  margin-inline: auto;
+  padding: 0.5cqw 2cqw;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  color: rgb(255 255 255 / 0.55);
+  font-size: 1.9cqw;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  /* Balances the dots on the left, so the address sits in the middle. */
+  transform: translateX(-3cqw);
+}
+
+.browser img {
+  display: block;
+  width: 100%;
+}
+
+/* An iPhone: island, status bar at 9:41, home indicator. The bars above and
+   below the screen take the colour of the screen they belong to. */
+.phone {
+  --w: 30cqw;
+  --bar: #f3f4f6;
+  --foot: #f3f4f6;
+  --mark: #0b0d12;
+  position: relative;
+  width: var(--w);
+  padding: calc(var(--w) * 0.028);
+  border-radius: calc(var(--w) * 0.155);
+  background: #0a0b0d;
+  box-shadow:
+    0 0 0 calc(var(--w) * 0.006) #3b3e45,
+    0 0 0 calc(var(--w) * 0.014) #17181b,
+    0 calc(var(--w) * 0.1) calc(var(--w) * 0.22) rgb(0 0 0 / 0.5);
+}
+
+.phone[data-screen="4"] {
+  --bar: #0a101c;
+  --foot: #1a2334;
+  --mark: #fff;
+}
+
+.phone[data-screen="5"] {
+  --foot: #fff;
+}
+
+.phone-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--w) * 0.125);
+  padding: calc(var(--w) * 0.02) calc(var(--w) * 0.075) 0;
+  border-radius: calc(var(--w) * 0.128) calc(var(--w) * 0.128) 0 0;
+  background: var(--bar);
+  color: var(--mark);
+}
+
+.phone-time {
+  font-size: calc(var(--w) * 0.042);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.phone-island {
+  position: absolute;
+  top: calc(var(--w) * 0.028);
+  left: 50%;
+  width: calc(var(--w) * 0.3);
+  height: calc(var(--w) * 0.085);
+  border-radius: 999px;
+  background: #000;
+  transform: translateX(-50%);
+}
+
+.phone-icons {
+  width: calc(var(--w) * 0.19);
+  fill: currentColor;
+}
+
+.phone-icons .is-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+.phone-icons .is-shell {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.4;
+}
+
+.phone img {
+  display: block;
+  width: 100%;
+}
+
+.phone-home {
+  display: block;
+  height: calc(var(--w) * 0.055);
+  border-radius: 0 0 calc(var(--w) * 0.128) calc(var(--w) * 0.128);
+  background: var(--foot);
+}
+
+.phone-home::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--w) * 0.045);
+  left: 50%;
+  width: 36%;
+  height: calc(var(--w) * 0.013);
+  border-radius: 999px;
+  background: var(--mark);
+  transform: translateX(-50%);
+}
+
+/* In a carousel card: the window runs off the right edge, the phones overlap. */
+.frame .browser {
+  position: absolute;
+  top: 13cqw;
+  left: 9cqw;
+  width: 116cqw;
+}
+
+.frame .browser-bar {
+  height: 8cqw;
+  gap: 3cqw;
+  padding-inline: 3.5cqw;
+}
+
+.frame .browser-dots {
+  gap: 1.4cqw;
+}
+
+.frame .browser-dots span {
+  width: 2.4cqw;
+  height: 2.4cqw;
+}
+
+.frame .browser-address {
+  max-width: 44cqw;
+  margin-inline: 10cqw auto;
+  padding-block: 0.9cqw;
+  font-size: 3.1cqw;
+  transform: none;
+}
+
+.frame .phone {
+  --w: 47cqw;
+  position: absolute;
+  top: 9cqw;
+  left: 11cqw;
+  z-index: 1;
+}
+
+.frame .phone + .phone {
+  top: 24cqw;
+  left: 49cqw;
+  z-index: 0;
+}
+
+.frame :is(.browser, .phone) {
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.work-card:hover .frame :is(.browser, .phone) {
+  transform: translateY(-2cqw);
 }
 
 .work-caption {
@@ -1120,20 +1349,45 @@ h3 {
 .case-cover,
 .case-point figure {
   margin: 0;
+}
+
+.case-point figure {
   overflow: hidden;
-  background: var(--plate);
+  border-radius: 0.6rem;
+  outline: 1px solid rgb(255 255 255 / 0.12);
+  outline-offset: -1px;
 }
 
 .case-row-shot {
   aspect-ratio: 16 / 9;
 }
 
-.case-row-shot img,
-.case-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 0;
+/* In the list: the window stands on the ground and runs off its bottom edge. */
+.case-row-shot .browser {
+  position: absolute;
+  top: 8cqw;
+  left: 13cqw;
+  width: 74cqw;
+}
+
+.case-row-shot .phone {
+  --w: 19cqw;
+  position: absolute;
+  top: 6cqw;
+  left: 40.5cqw;
+  z-index: 1;
+}
+
+.case-row-shot .phone:nth-child(2) {
+  top: 11cqw;
+  left: 17cqw;
+  z-index: 0;
+}
+
+.case-row-shot .phone:nth-child(3) {
+  top: 11cqw;
+  left: 64cqw;
+  z-index: 0;
 }
 
 /* one case study */
@@ -1158,22 +1412,47 @@ h3 {
 }
 
 .case-cover {
+  display: flex;
+  justify-content: center;
+  gap: 3cqw;
   margin-inline: calc(var(--pad) * -1);
-  aspect-ratio: 16 / 10;
+  padding: 6cqw 9cqw;
+}
+
+.case-cover .browser {
+  flex: 1;
+  min-width: 0;
+  max-width: 78rem;
+}
+
+.case-cover .browser-bar {
+  height: 3cqw;
+}
+
+.case-cover .browser-dots span {
+  width: 0.9cqw;
+  height: 0.9cqw;
+}
+
+.case-cover .browser-address {
+  max-width: 24cqw;
+  font-size: max(1.1cqw, 0.6rem);
+}
+
+.case-cover[data-slug="fungi"] {
+  padding-inline: 5cqw;
 }
 
 .case-phones {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(0.5rem, 2vw, 2rem);
+  container-type: inline-size;
+  display: flex;
+  justify-content: space-between;
   margin-inline: calc(var(--pad) * -0.5);
-  padding-block: 6vh;
+  padding-block: 8vh;
 }
 
-.case-phones img {
-  width: 100%;
-  border-radius: clamp(0.6rem, 1.6vw, 1.6rem);
-  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.4);
+.case-phones .phone {
+  --w: 17.5cqw;
 }
 
 .case-points {
@@ -1217,10 +1496,22 @@ h3 {
 }
 
 .casebook[data-style="phones"] .case-point figure {
+  container-type: inline-size;
   justify-self: center;
   width: min(100%, 19rem);
-  border-radius: 1.6rem;
-  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.4);
+  overflow: visible;
+  border-radius: 0;
+  outline: none;
+}
+
+.casebook[data-style="phones"] .case-point .phone {
+  --w: 100cqw;
+}
+
+/* Fungi's pictures are cut from a small capture, so they are shown small. */
+.casebook[data-style="terminal"] .case-point figure {
+  justify-self: center;
+  width: min(100%, 30rem);
 }
 
 .casebook[data-style="terminal"] .case-point h3 {

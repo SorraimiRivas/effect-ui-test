@@ -7,7 +7,9 @@ A landing page for an invented software studio. The interface is
 
 The studio name and its contact details are placeholders. The four case studies are
 real projects, shown with screenshots of their own designs
-(`public/img/case-*.jpg`); the ones that are live link to the real site. The
+(`public/img/cases/`). Sites are shown in a browser window and the app in an
+iPhone; both frames are drawn in the page, so they stay sharp at any size. The
+ones that are live link to the real site. The
 four cards in the Studio section are drawn in
 [`design/screens.html`](design/screens.html); run `node design/shoot.cjs` to
 render them again.

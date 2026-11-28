@@ -63,6 +63,32 @@ export const CaseStudies = Html.component({
           )
         )
 
+    // A screenshot of a site sits in a browser window, and a screen of an app
+    // in a phone. The frames are drawn here, so they stay sharp at any size.
+    const browser = (src: string, alt: string, address: string) =>
+      h.div.class("browser").children(
+        h.div.class("browser-bar").attr("aria-hidden", "true").children(
+          h.span.class("browser-dots").children(h.span, h.span, h.span),
+          h.span.class("browser-address").children(address)
+        ),
+        h.img.attr("src", src).attr("alt", alt).attr("draggable", "false")
+      )
+    const phone = (screen: number, alt: string) =>
+      h.div.class("phone").attr("data-screen", String(screen)).children(
+        h.div.class("phone-status").attr("aria-hidden", "true").children(
+          h.span.class("phone-time").children("9:41"),
+          h.span.class("phone-island"),
+          h.svg.class("phone-icons").attr("viewBox", "0 0 68 14").children(
+            h.path.attr("d", "M0 9.5h3.2V13H0zM5 7h3.2v6H5zM10 4.5h3.2V13H10zM15 1.5h3.2V13H15z"),
+            h.path.class("is-line").attr("d", "M24.5 5.6a9.6 9.6 0 0 1 13 0M27 8.3a6 6 0 0 1 8 0M29.6 10.9a2.3 2.3 0 0 1 2.8 0"),
+            h.path.class("is-shell").attr("d", "M47.5 1.6h14a3.2 3.2 0 0 1 3.2 3.2v4.4a3.2 3.2 0 0 1-3.2 3.2h-14a3.2 3.2 0 0 1-3.2-3.2V4.8a3.2 3.2 0 0 1 3.2-3.2z"),
+            h.path.attr("d", "M47.8 3.4h13.4a1.7 1.7 0 0 1 1.7 1.7v3.8a1.7 1.7 0 0 1-1.7 1.7H47.8a1.7 1.7 0 0 1-1.7-1.7V5.1a1.7 1.7 0 0 1 1.7-1.7zM66 5v4a2.2 2.2 0 0 0 0-4z")
+          )
+        ),
+        h.img.attr("src", `img/cases/edesur-${screen}.jpg`).attr("alt", alt).attr("draggable", "false"),
+        h.span.class("phone-home").attr("aria-hidden", "true")
+      )
+
     const top = h.header.class("case-top").children(
       h.a.class("brand").attr("href", "#top").children("Lathe"),
       h.nav.attr("aria-label", "Case studies").children(
@@ -93,10 +119,10 @@ export const CaseStudies = Html.component({
                     h.h2.children(entry.name),
                     h.p.children(entry.summary)
                   ),
-                  h.div.class("case-row-shot").children(
-                    h.img
-                      .attr("src", `img/cases/${entry.slug === "edesur" ? "../case-edesur" : `${entry.slug}-hero`}.jpg`)
-                      .attr("alt", entry.alt)
+                  h.div.class("case-row-shot", "plinth").attr("data-slug", entry.slug).children(
+                    ...(entry.slug === "edesur"
+                      ? [phone(1, entry.alt), phone(4, ""), phone(2, "")]
+                      : [browser(`img/cases/${entry.slug}-hero.jpg`, entry.alt, entry.address)])
                   )
                 ),
                 entry.live === undefined ? null : inPlay(entry.live)
@@ -126,12 +152,12 @@ export const CaseStudies = Html.component({
         ),
         study.style === "phones"
           ? h.div.class("case-phones").attr("aria-hidden", "true").children(
-            ...[1, 2, 3, 4, 5].map((n) =>
-              h.img.attr("src", `img/cases/edesur-${n}.jpg`).attr("alt", "")
-            )
+            ...[1, 2, 3, 4, 5].map((n) => phone(n, ""))
           )
-          : h.figure.class("case-cover").children(
-            h.img.attr("src", `img/cases/${study.slug}-hero.jpg`).attr("alt", study.alt)
+          : h.figure.class("case-cover", "plinth").attr("data-slug", study.slug).children(
+            browser(`img/cases/${study.slug}-hero.jpg`, study.alt, study.address),
+            // Fungi ships in light and in dark, so its cover shows both.
+            study.slug === "fungi" ? browser("img/cases/fungi-dark.jpg", "The same page in dark mode", study.address) : null
           ),
         h.section.class("case-points").children(
           h.span.class("case-line").attr("aria-hidden", "true").children(h.span),
@@ -142,7 +168,9 @@ export const CaseStudies = Html.component({
                 h.h3.children(point.title),
                 h.p.children(point.text)
               ),
-              h.figure.children(h.img.attr("src", point.image).attr("alt", point.alt))
+              study.style === "phones"
+                ? h.figure.children(phone(Number(point.image.match(/(\d)\.jpg$/)?.[1] ?? 1), point.alt))
+                : h.figure.children(h.img.attr("src", point.image).attr("alt", point.alt))
             )
           )
         ),

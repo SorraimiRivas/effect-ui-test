@@ -43,6 +43,8 @@ export interface CaseStudy {
   readonly alt: string
   /** How this page moves: each case study has its own way of arriving. */
   readonly style: "receipt" | "route" | "terminal" | "phones"
+  /** What the browser frame around its screenshots says in the address bar. */
+  readonly address: string
   readonly facts: ReadonlyArray<readonly [label: string, value: string]>
   readonly points: ReadonlyArray<{
     readonly title: string
@@ -56,6 +58,7 @@ export interface CaseStudy {
 export const cases: ReadonlyArray<CaseStudy> = [
   {
     slug: "azenta",
+    address: "azenta",
     name: "Azenta",
     summary: "Point of sale, stock and store credit for Dominican shops",
     alt: "Azenta's landing page: a dark green hero that reads Vende, cuadra y cobra. Sin libreta.",
@@ -88,6 +91,7 @@ export const cases: ReadonlyArray<CaseStudy> = [
   },
   {
     slug: "kasara",
+    address: "kasara cargo",
     name: "Kasara Cargo",
     summary: "A new site for a customs and freight agent in Santo Domingo",
     alt: "Kasara Cargo's home page: a container ship at sea under the line Logística inteligente, entrega confiable.",
@@ -120,9 +124,10 @@ export const cases: ReadonlyArray<CaseStudy> = [
   },
   {
     slug: "fungi",
+    address: "fungitech.com.do",
     name: "Fungi",
     summary: "Senior QA engineers working alongside AI, sold as a service",
-    alt: "Fungi's landing page: AI-augmented QA excellence, above a code editor and a test runner",
+    alt: "Fungi's site: Your software, error-free. Quality from the ground up.",
     style: "terminal",
     facts: [
       ["Sector", "Software quality assurance"],
@@ -132,27 +137,28 @@ export const cases: ReadonlyArray<CaseStudy> = [
     live: "https://fungitech.com.do/",
     points: [
       {
-        title: "It shows the work, not a promise",
-        text: "The first thing on the page after the headline is the product doing its job: source code on one side, the tests that check it on the other. A buyer sees what they are paying for before reading a word about it.",
+        title: "Proof sits under the promise",
+        text: "The headline makes one claim: software without errors. Directly beneath it are the figures that back it: the tools the team works in, the projects it has delivered and how clients rated the work. A buyer reads the promise and the evidence in one glance.",
         image: "img/cases/fungi-1.jpg",
-        alt: "A code editor showing a token validation function"
+        alt: "A row of cards under the headline: twelve tools, a hundred projects and a 4.8 rating"
       },
       {
         title: "Two voices, one sentence",
-        text: "People speak in a rounded sans. The machine speaks in a monospace, in green. The headline uses both, so the idea of engineers and AI working together is set in the type itself.",
-        image: "img/cases/fungi-3.jpg",
-        alt: "The headline AI-augmented QA excellence, set in two typefaces"
+        text: "People speak in a rounded sans. The machine speaks in a monospace, in green. The headline uses both, so the idea of engineers and automation working together is set in the type itself. It holds in light and in dark.",
+        image: "img/cases/fungi-2.jpg",
+        alt: "The headline in dark mode, with the words error-free set in a green monospace"
       },
       {
-        title: "One thing to do next",
-        text: "There are two buttons and they do not compete: start, or see how it works. Nothing else on the first screen asks for attention.",
-        image: "img/cases/fungi-2.jpg",
-        alt: "A test runner panel beside the code editor"
+        title: "It says who stays in charge",
+        text: "One section is headed Speed without handing off the steering wheel. Two columns set what people stay accountable for beside what assistants move forward. For a company that sells automated testing, saying that plainly is the argument for trusting it.",
+        image: "img/cases/fungi-3.jpg",
+        alt: "Two columns: what people stay accountable for, and what assistants move forward"
       }
     ]
   },
   {
     slug: "edesur",
+    address: "edesur móvil",
     name: "Edesur Móvil",
     summary: "An audit of a power utility's app, and a design to rebuild it",
     alt: "Two screens of the Edesur Móvil redesign: the bill on the home screen, and a claim being tracked in dark mode",
@@ -185,9 +191,9 @@ export const cases: ReadonlyArray<CaseStudy> = [
   }
 ]
 
-/** The home page's carousel shows the same projects, by their card pictures. */
+/** The home page's carousel shows the same projects. */
 export const work = cases.map((study) => ({
-  image: `img/case-${study.slug}.jpg`,
+  address: study.address,
   alt: study.alt,
   name: study.name,
   client: study.summary,

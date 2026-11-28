@@ -34,7 +34,7 @@ export const caseMotion = (root: HTMLElement): () => void => {
     // The list: each picture opens from a slot, and its name slides against it.
     all(".case-row").forEach((row) => {
       const shot = row.querySelector(".case-row-shot")
-      const picture = row.querySelector("img")
+      const picture = row.querySelectorAll(".browser, .phone")
       const words = row.querySelector(".case-row-words")
       gsap.timeline({ scrollTrigger: { trigger: row, start: "top 88%", end: "top 28%", scrub: 0.8 } })
         .fromTo(shot, { clipPath: "inset(38% 12% 38% 12%)" }, { clipPath: "inset(0% 0% 0% 0%)", ease: "power2.out" }, 0)
@@ -117,7 +117,7 @@ export const caseMotion = (root: HTMLElement): () => void => {
     }
 
     // Edesur's five screens pass at five speeds.
-    all(".case-phones img").forEach((phone, index) => {
+    all(".case-phones .phone").forEach((phone, index) => {
       gsap.fromTo(phone, { yPercent: [18, -6, 26, -12, 14][index] ?? 0 }, {
         yPercent: [-14, 10, -22, 14, -8][index] ?? 0,
         ease: "none",
