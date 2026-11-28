@@ -718,6 +718,15 @@ h3 {
     pointer-events: auto;
   }
 
+  /* A crossing: the canvas comes in front and the particles stand in for the page. */
+  .site[data-crossing] .backdrop {
+    z-index: 5;
+  }
+
+  .site[data-crossing] .panel-body {
+    visibility: hidden;
+  }
+
   /* intro: words on the left, the part on the right */
   .panel-hero .panel-body {
     align-content: end;

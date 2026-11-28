@@ -5,8 +5,25 @@
  * drives. Nothing here knows about GSAP or Effect UI.
  */
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
-import { float, sin, uniform, uv } from "three/tsl"
+import {
+  cos,
+  float,
+  hash,
+  instanceIndex,
+  mix,
+  PI,
+  sin,
+  smoothstep,
+  texture,
+  uint,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  vec4
+} from "three/tsl"
 import * as THREE from "three/webgpu"
+import { crossing } from "./crossing.ts"
 import { rig } from "./rig.ts"
 
 export type Backend = "WebGPU" | "WebGL 2"
@@ -65,8 +82,7 @@ export const createTurnedPart = async (
   })
   await renderer.init()
   renderer.setClearColor(0x000000, 0)
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.95
+  // No tone mapping: a crossing has to match the page's own colours exactly.
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60)
@@ -77,13 +93,13 @@ export const createTurnedPart = async (
   const pmrem = new THREE.PMREMGenerator(renderer)
   const room = new RoomEnvironment()
   scene.environment = pmrem.fromScene(room, 0.04).texture
-  scene.environmentIntensity = 0.55
+  scene.environmentIntensity = 0.42
   room.dispose()
 
   // One cold light from behind, the colour of layout dye, and a white key.
-  const dye = new THREE.DirectionalLight(0x3d5cff, 9)
+  const dye = new THREE.DirectionalLight(0x3d5cff, 6)
   dye.position.set(-4, 1.5, -3)
-  const key = new THREE.DirectionalLight(0xffffff, 1.4)
+  const key = new THREE.DirectionalLight(0xffffff, 1)
   key.position.set(3, 4, 6)
   scene.add(dye, key)
 
@@ -164,6 +180,87 @@ export const createTurnedPart = async (
   pose.add(part)
   scene.add(pose)
 
+  // --- a crossing: the page as particles ---------------------------------------
+
+  // One particle for about every two pixels, on a grid. Where each one sits,
+  // how far it strays and what colour it is are all worked out on the GPU from
+  // its number and from `progress`. Nothing is stored per particle.
+  const CELL = 2.2
+  const MOST = 520_000
+  const progress = uniform(0)
+  const cover = uniform(0)
+  const direction = uniform(1)
+  const columns = uniform(1)
+  const rows = uniform(1)
+  const viewWidth = uniform(1)
+  const cell = uniform(0.01)
+  const groundFrom = uniform(new THREE.Color())
+  const groundTo = uniform(new THREE.Color())
+  const picture = (canvas: HTMLCanvasElement) => {
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.generateMipmaps = false
+    map.minFilter = THREE.LinearFilter
+    return map
+  }
+  const pictureFrom = picture(crossing.from)
+  const pictureTo = picture(crossing.to)
+
+  const number: any = instanceIndex.toFloat()
+  const row: any = number.div(columns).floor()
+  const column: any = number.sub(row.mul(columns))
+  // Where the particle belongs: 0 to 1 across, 0 to 1 down.
+  const home: any = vec2(column.add(0.5).div(columns), row.add(0.5).div(rows))
+  const early: any = hash(instanceIndex)
+  const heading: any = hash(instanceIndex.add(uint(9871)))
+  const reach: any = hash(instanceIndex.add(uint(40503)))
+  // Each particle leaves and returns on its own clock, so the page frays.
+  const clock: any = progress.sub(early.mul(0.24)).div(0.76).clamp(0, 1)
+  const away: any = sin(clock.mul(PI)).pow(1.5)
+  const angle: any = heading.mul(Math.PI * 2).add(away.mul(2.6))
+  const stray: any = vec2(cos(angle), sin(angle))
+    .mul(reach.mul(0.42).add(0.06).mul(viewHeight))
+    .add(vec2(direction.mul(viewWidth).mul(0.12), 0))
+    .mul(away)
+  // A canvas is stored top row first, and a texture is read bottom row first.
+  const lookup: any = vec2(home.x, float(1).sub(home.y))
+  const ink: any = mix(
+    texture(pictureFrom, lookup),
+    texture(pictureTo, lookup),
+    smoothstep(0.42, 0.58, clock)
+  )
+
+  const dust = new THREE.SpriteNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
+  dust.positionNode = vec3(
+    home.x.sub(0.5).mul(viewWidth).add(stray.x),
+    float(0.5).sub(home.y).mul(viewHeight).add(stray.y),
+    0
+  )
+  dust.scaleNode = cell.mul(away.mul(1.1).add(1.08))
+  // Scattered, the particles take a little of the layout-dye blue.
+  dust.colorNode = (vec4(
+    mix(ink.rgb, vec3(0.36, 0.47, 1), away.mul(0.45)),
+    ink.a.mul(cover).mul(float(1).sub(away.mul(0.3)))
+  ) as any).toVertexStage()
+  const particles = new THREE.Sprite(dust)
+  particles.frustumCulled = false
+  particles.renderOrder = 2
+  particles.visible = false
+  scene.add(particles)
+
+  // Behind the particles, one sheet in the ground of the page, changing from
+  // the first page's ground to the second's.
+  const sheetMaterial = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false })
+  sheetMaterial.colorNode = mix(groundFrom, groundTo, smoothstep(0.3, 0.7, progress))
+  sheetMaterial.opacityNode = cover
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sheetMaterial)
+  sheet.frustumCulled = false
+  sheet.renderOrder = -1
+  sheet.visible = false
+  scene.add(sheet)
+  let painted = -1
+  crossing.ready = true
+
   // --- frames -------------------------------------------------------------------
 
   const resize = () => {
@@ -174,6 +271,14 @@ export const createTurnedPart = async (
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    const across = Math.ceil(width / CELL)
+    const down = Math.min(Math.ceil(height / CELL), Math.floor(MOST / across))
+    columns.value = across
+    rows.value = down
+    particles.count = across * down
+    viewWidth.value = viewHeight * camera.aspect
+    cell.value = viewHeight / down
+    sheet.scale.set(viewWidth.value, viewHeight, 1)
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
@@ -202,8 +307,23 @@ export const createTurnedPart = async (
     pose.scale.set(rig.scale, rig.scale * (1 - 0.72 * rig.endOn), rig.scale)
     part.rotation.y = idle + rig.spin
 
-    opacity.value = rig.opacity
-    part.visible = rig.opacity > 0.004
+    opacity.value = rig.opacity * rig.veil
+
+    if (crossing.painted !== painted) {
+      painted = crossing.painted
+      // The pictures may have changed size, so their GPU copies are made again.
+      pictureFrom.dispose()
+      pictureTo.dispose()
+      pictureFrom.needsUpdate = true
+      pictureTo.needsUpdate = true
+      groundFrom.value.set(crossing.groundFrom)
+      groundTo.value.set(crossing.groundTo)
+    }
+    progress.value = crossing.progress
+    cover.value = crossing.cover
+    direction.value = crossing.direction
+    particles.visible = sheet.visible = crossing.cover > 0.002
+    part.visible = rig.opacity * rig.veil > 0.004
     renderer.render(scene, camera)
   })
 
@@ -214,7 +334,12 @@ export const createTurnedPart = async (
     dispose: () => {
       renderer.setAnimationLoop(null)
       observer.disconnect()
+      crossing.ready = false
       geometry.dispose()
+      dust.dispose()
+      sheetMaterial.dispose()
+      pictureFrom.dispose()
+      pictureTo.dispose()
       material.dispose()
       pmrem.dispose()
       renderer.dispose()

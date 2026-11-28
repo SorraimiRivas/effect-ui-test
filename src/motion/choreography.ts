@@ -18,6 +18,7 @@ import { DrawSVGPlugin } from "gsap/DrawSVGPlugin"
 import { InertiaPlugin } from "gsap/InertiaPlugin"
 import { ScrollToPlugin } from "gsap/ScrollToPlugin"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { crossing, paintPanel } from "./crossing.ts"
 import { rig } from "./rig.ts"
 
 gsap.registerPlugin(
@@ -466,8 +467,48 @@ export const choreograph = (
       .fromTo(".rail", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 0.6)
     sync(master.time())
 
+    // A jump of more than one panel would race through every transition on
+    // the way. So the page in view breaks into particles, the scroll moves
+    // while nothing can be seen, and the particles settle as the new page.
+    const stage = root.querySelector<HTMLElement>(".stage")!
+    let crossingNow: gsap.core.Timeline | undefined
+    const cross = (panel: number, y: number) => {
+      const from = Math.max(0, panelNow)
+      paintPanel(bodies[from]!, stage, crossing.from)
+      crossing.groundFrom = getComputedStyle(grounds[from]!).backgroundColor
+      crossing.direction = panel > from ? 1 : -1
+      crossing.progress = 0
+      crossing.cover = 1
+      root.setAttribute("data-crossing", "")
+
+      // Move, and put the new panel in its finished state, all out of sight.
+      window.scrollTo(0, y)
+      master.progress(labels[panel]! / total)
+      reveals.forEach((reveal, i) => reveal.progress(i === panel ? 1 : reveal.progress()))
+      paintPanel(bodies[panel]!, stage, crossing.to)
+      crossing.groundTo = getComputedStyle(grounds[panel]!).backgroundColor
+      crossing.painted += 1
+
+      crossingNow = gsap.timeline({
+        onComplete: () => {
+          crossingNow = undefined
+        }
+      })
+        .fromTo(rig, { veil: 1 }, { veil: 0, duration: 0.3, ease: "power2.in" }, 0)
+        .to(crossing, { progress: 1, duration: 2, ease: "power2.inOut" }, 0)
+        .to(rig, { veil: 1, duration: 0.6, ease: "power2.out" }, 1.5)
+        // The real page takes over from its likeness.
+        .call(() => root.removeAttribute("data-crossing"))
+        .to(crossing, { cover: 0, duration: 0.3, ease: "none" })
+    }
+
     travelTo = (panel) => {
       const y = trigger.start + (labels[panel]! / total) * (trigger.end - trigger.start)
+      if (crossingNow !== undefined) return
+      if (Math.abs(panel - panelNow) > 1 && crossing.ready) {
+        cross(panel, y)
+        return
+      }
       gsap.to(window, {
         scrollTo: y,
         duration: gsap.utils.clamp(0.9, 2.4, Math.abs(y - window.scrollY) / 1800),
@@ -478,6 +519,10 @@ export const choreograph = (
 
     return () => {
       opening.kill()
+      crossingNow?.kill()
+      root.removeAttribute("data-crossing")
+      gsap.set(crossing, { cover: 0, progress: 0 })
+      gsap.set(rig, { veil: 1 })
       travelTo = () => {}
       reveals.forEach((reveal) => reveal.pause(0))
       bodies.forEach((body) => body.removeAttribute("data-live"))

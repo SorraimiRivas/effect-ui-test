@@ -45,6 +45,21 @@ scrubbed timeline plays the route, snapping to each panel. On a phone, or for
 someone who asked for less motion, the panels are an ordinary page and each
 one reveals as it arrives.
 
+### Long jumps
+
+A link that would jump more than one panel does not race through the panels
+between. The page in view breaks into particles on the WebGPU canvas, the
+scroll moves while nothing can be seen, and the particles settle as the page
+that was asked for.
+
+- GSAP paints a likeness of both pages into two canvases
+  ([`src/motion/crossing.ts`](src/motion/crossing.ts)): each word where the
+  browser laid it out, each picture, each rule and button.
+- three.js draws one particle for about every two pixels. Where each one
+  sits, how far it strays and what colour it is are worked out on the GPU from
+  its number and one `progress` value, so nothing is stored per particle.
+- The moment the particles settle, the real page takes over from its likeness.
+
 ## How the three libraries meet
 
 | File | What it holds |
@@ -52,6 +67,7 @@ one reveals as it arrives.
 | [`src/App.ts`](src/App.ts) | The page, in Effect UI. The Model holds what the interface decides: which project is in view, which photo is on top, whether the menu is open, where a link wants to travel. |
 | [`src/motion/choreography.ts`](src/motion/choreography.ts) | Every animation, in GSAP: the scroll route, the reveals, the draggable work carousel, the photo deck, the menu. |
 | [`src/motion/turnedPart.ts`](src/motion/turnedPart.ts) | The steel part, in three.js. Six profiles, one per panel, blended as the route moves. |
+| [`src/motion/crossing.ts`](src/motion/crossing.ts) | The long jump: paints the two pages and holds the numbers the particles are drawn from. |
 | [`src/motion/rig.ts`](src/motion/rig.ts) | One plain object. GSAP tweens its numbers and three.js reads them every frame. This is the whole bridge between the two. |
 | [`src/content.ts`](src/content.ts) | The words and the pictures. |
 

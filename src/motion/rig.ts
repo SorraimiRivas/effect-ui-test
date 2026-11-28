@@ -15,6 +15,8 @@ export interface Rig {
   /** Extra turns about its own axis, in radians, on top of the idle spin. */
   spin: number
   opacity: number
+  /** 1 normally. A crossing takes it to 0 so the part is not seen jumping. */
+  veil: number
   /** Where the pointer is, -1 to 1, for a slight lean toward it. */
   pointerX: number
   pointerY: number
@@ -28,6 +30,7 @@ export const rig: Rig = {
   profile: 0,
   spin: 0,
   opacity: 0,
+  veil: 1,
   pointerX: 0,
   pointerY: 0
 }
