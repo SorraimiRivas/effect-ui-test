@@ -5,7 +5,7 @@ A landing page for an invented software studio. The interface is
 [GSAP](https://gsap.com), and the steel part is drawn by
 [three.js](https://threejs.org) on WebGPU. There is no React.
 
-The studio name and its address are placeholders. The four case studies are
+The studio name and its contact details are placeholders. The four case studies are
 real projects, shown with screenshots of their own designs
 (`public/img/case-*.jpg`); the ones that are live link to the real site. The
 four cards in the Studio section are drawn in

@@ -496,8 +496,9 @@ export const choreograph = (
 
     route.forEach((kind, i) => {
       const start = labels[i]! + HOLD
-      // The old words leave first.
-      master.to(bodies[i]!, { autoAlpha: 0, yPercent: -5, duration: 0.28, ease: "power2.in" }, start)
+      // The old words leave as soon as the scroll sets off, so the piece
+      // makes its move alone.
+      master.to(bodies[i]!, { autoAlpha: 0, yPercent: -5, duration: 0.4, ease: "power2.in" }, labels[i]! + 0.1)
 
       if (kind === "iris") {
         // ◯ The part comes to the middle and turns to face us: a circle.
@@ -535,15 +536,17 @@ export const choreograph = (
       let current = 0
       bodies.forEach((_, i) => {
         const past = time >= revealAt[i]! - 0.001
-        if (past) current = i
+        // Going back, a panel's words leave the moment the scroll sets off,
+        // long before the panel under it has its own words back.
+        const left = i > 0 && time < labels[i]! - 0.1
         if (past && !shown[i]) {
           shown[i] = true
           reveals[i]!.timeScale(1).play()
-        } else if (!past && shown[i]) {
+        } else if (left && shown[i]) {
           shown[i] = false
-          // Back out at the pace it came in.
-          reveals[i]!.timeScale(1).reverse()
+          reveals[i]!.timeScale(2.2).reverse()
         }
+        if (shown[i] || past) current = i
       })
       // Bodies overlap, so only the panel in view may take the pointer.
       bodies.forEach((body, i) => body.toggleAttribute("data-live", i === current))

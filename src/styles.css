@@ -557,7 +557,25 @@ h3 {
   color: var(--fg);
   margin-inline: -0.9rem;
   padding-inline: 0.9rem;
-  transition: background-color 380ms ease, color 380ms ease;
+  position: relative;
+  isolation: isolate;
+  transition: color 380ms ease;
+}
+
+/* The square falls over the row like a curtain, and is drawn back up. */
+:is(.service, .steps li)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--square, var(--chalk));
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 460ms cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+:is(.service, .steps li):hover::before {
+  transform: scaleY(1);
 }
 
 :is(.service, .steps li) :is(h3, p, button) {
@@ -577,13 +595,17 @@ h3 {
 :is(.service, .steps li):nth-child(odd):hover {
   --fg: #0b0c0d;
   --sub: #3a3e44;
-  background: var(--chalk);
+  --square: var(--chalk);
+}
+
+:is(.service, .steps li):nth-child(even) {
+  --square: #000;
 }
 
 :is(.service, .steps li):nth-child(even):hover {
   --fg: var(--chalk);
   --sub: #b4b8bf;
-  background: #000;
+  --square: #000;
 }
 
 .steps li .step-number {

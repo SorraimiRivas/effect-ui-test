@@ -259,6 +259,6 @@ export const footer: ReadonlyArray<{
       { text: "+31 10 555 0142", href: "tel:+31105550142" }
     ]
   },
-  { heading: "Visit", lines: [{ text: "Keilestraat 9" }, { text: "3029 BP Rotterdam" }] },
-  { heading: "Elsewhere", lines: [{ text: "GitHub" }, { text: "LinkedIn" }, { text: "Read.cv" }] }
+  { heading: "Elsewhere", lines: [{ text: "GitHub" }, { text: "LinkedIn" }, { text: "Read.cv" }] },
+  { heading: "Legal", lines: [{ text: "Privacy policy" }, { text: "Terms of service" }] }
 ]
