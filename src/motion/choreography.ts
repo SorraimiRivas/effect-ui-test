@@ -369,11 +369,16 @@ export const choreograph = (
     })
 
     gsap.set(grounds.slice(1), { clipPath: "circle(0% at 50% 50%)" })
-    gsap.set(rig, { ...poses[0], profile: 0, spin: 0 })
+    gsap.set(rig, { ...poses[0], profile: 0, spin: 0, opacity: 1 })
 
     route.forEach((kind, i) => {
       const start = labels[i]! + HOLD
       const next = poses[i + 1]!
+      // Every move names where it starts. A tween that reads its start from
+      // wherever the part happens to be can record the wrong place if the
+      // first jump comes while something else is still moving it.
+      const here = { ...poses[i]!, profile: i, spin: i * 2 }
+      const lazy = { immediateRender: false }
       // The old words leave first.
       master.to(bodies[i]!, { autoAlpha: 0, yPercent: -5, duration: 0.28, ease: "power2.in" }, start)
 
@@ -381,9 +386,9 @@ export const choreograph = (
         // ◯ The part comes to the middle and turns to face us: a circle.
         // The circle opens until it is the next panel.
         master
-          .to(rig, { x: 0, y: 0, endOn: 1, scale: 0.85, duration: 0.36 }, start)
-          .to(rig, { scale: 7.5, duration: 0.46, ease: "power3.in" }, start + 0.3)
-          .to(rig, { opacity: 0, duration: 0.14, ease: "none" }, start + 0.55)
+          .fromTo(rig, here, { x: 0, y: 0, endOn: 1, scale: 0.85, duration: 0.3, ...lazy }, start)
+          .fromTo(rig, { scale: 0.85 }, { scale: 7.5, duration: 0.46, ease: "power3.in", ...lazy }, start + 0.3)
+          .fromTo(rig, { opacity: 1 }, { opacity: 0, duration: 0.14, ease: "none", ...lazy }, start + 0.55)
           .fromTo(
             grounds[i + 1]!,
             { clipPath: "circle(0% at 50% 50%)" },
@@ -397,13 +402,13 @@ export const choreograph = (
             { ...next, duration: 0.3, ease: "power3.out", immediateRender: false },
             start + 0.7
           )
-          .to(rig, { opacity: 1, duration: 0.12, ease: "none" }, start + 0.7)
+          .fromTo(rig, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none", ...lazy }, start + 0.7)
         revealAt.push(start + 0.68)
       } else {
         // ── The part crosses the screen, and the next panel follows it across.
         const fromRight = i % 4 === 1
         master
-          .to(rig, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 1.5, ease: "sine.inOut" }, start + 0.05)
+          .fromTo(rig, here, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 1.5, ease: "sine.inOut", ...lazy }, start + 0.05)
           .fromTo(
             grounds[i + 1]!,
             { clipPath: fromRight ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)" },
@@ -459,12 +464,8 @@ export const choreograph = (
 
     // The page opens on the hero.
     const opening = gsap.timeline()
-      .fromTo(rig, { opacity: 0, scale: 0.6 }, {
-        opacity: 1,
-        scale: poses[0].scale,
-        duration: 1.8,
-        ease: "expo.out"
-      }, 0.1)
+      // The opening has a number of its own, so it cannot fight the scroll.
+      .fromTo(rig, { intro: 0 }, { intro: 1, duration: 1.8, ease: "expo.out" }, 0.1)
       .fromTo(".top", { yPercent: -100 }, { yPercent: 0, duration: 1, ease: "expo.out" }, 0.2)
       .fromTo(".rail", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 0.6)
     sync(master.time())
@@ -530,6 +531,7 @@ export const choreograph = (
 
     return () => {
       opening.kill()
+      rig.intro = 1
       crossingNow?.kill()
       root.removeAttribute("data-crossing")
       gsap.set(crossing, { cover: 0, progress: 0 })

@@ -304,10 +304,12 @@ export const createTurnedPart = async (
       side * (-0.32 + rig.pointerX * 0.14)
     )
     // End-on, the part is squashed along its axis so it reads as a disc.
-    pose.scale.set(rig.scale, rig.scale * (1 - 0.72 * rig.endOn), rig.scale)
+    const size = rig.scale * (0.55 + 0.45 * rig.intro)
+    pose.scale.set(size, size * (1 - 0.72 * rig.endOn), size)
     part.rotation.y = idle + rig.spin
 
-    opacity.value = rig.opacity * rig.veil
+    const shown = rig.opacity * rig.veil * rig.intro
+    opacity.value = shown
 
     if (crossing.painted !== painted) {
       painted = crossing.painted
@@ -323,7 +325,7 @@ export const createTurnedPart = async (
     cover.value = crossing.cover
     direction.value = crossing.direction
     particles.visible = sheet.visible = crossing.cover > 0.002
-    part.visible = rig.opacity * rig.veil > 0.004
+    part.visible = shown > 0.004
     renderer.render(scene, camera)
   })
 
