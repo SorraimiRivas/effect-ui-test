@@ -248,8 +248,17 @@ export const principles = [
   }
 ] as const
 
-export const footer = [
-  { heading: "Visit", lines: ["Keilestraat 9", "3029 BP Rotterdam"] },
-  { heading: "Write", lines: ["hello@lathe.studio", "+31 10 555 0142"] },
-  { heading: "Elsewhere", lines: ["GitHub", "LinkedIn", "Read.cv"] }
-] as const
+export const footer: ReadonlyArray<{
+  readonly heading: string
+  readonly lines: ReadonlyArray<{ readonly text: string; readonly href?: string }>
+}> = [
+  {
+    heading: "Write",
+    lines: [
+      { text: "hello@lathe.studio", href: "mailto:hello@lathe.studio" },
+      { text: "+31 10 555 0142", href: "tel:+31105550142" }
+    ]
+  },
+  { heading: "Visit", lines: [{ text: "Keilestraat 9" }, { text: "3029 BP Rotterdam" }] },
+  { heading: "Elsewhere", lines: [{ text: "GitHub" }, { text: "LinkedIn" }, { text: "Read.cv" }] }
+]

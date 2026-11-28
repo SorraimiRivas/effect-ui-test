@@ -16,6 +16,7 @@ import { gsap } from "gsap"
 import { Draggable } from "gsap/Draggable"
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin"
 import { InertiaPlugin } from "gsap/InertiaPlugin"
+import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin"
 import { ScrollToPlugin } from "gsap/ScrollToPlugin"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { crossing, paintPanel } from "./crossing.ts"
@@ -26,7 +27,8 @@ gsap.registerPlugin(
   ScrollToPlugin,
   Draggable,
   InertiaPlugin,
-  DrawSVGPlugin
+  DrawSVGPlugin,
+  ScrambleTextPlugin
 )
 
 /** What the interface asks of the motion. It comes from the Model. */
@@ -263,7 +265,7 @@ export const choreograph = (
   const overCarousel = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return
     // Over a link to a live site the label steps back, so the link can be seen and pressed.
-    if ((event.target as Element).closest(".work-state.is-live") !== null) {
+    if ((event.target as Element).closest(".work-caption") !== null) {
       hideCursor()
       return
     }
@@ -358,6 +360,24 @@ export const choreograph = (
     }
   })
 
+  // Button labels shuffle and settle. The width is held, so the button keeps its shape.
+  // One listener for the page, so a label drawn again later is still found.
+  const scrambleOver = (event: PointerEvent) => {
+    const host = (event.target as Element).closest<HTMLElement>("button, a")
+    if (host === null || (event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) return
+    const label = host.querySelector<HTMLElement>(".scramble")
+    if (label === null) return
+    if (label.style.width === "") label.style.width = `${label.offsetWidth}px`
+    gsap.to(label, {
+      duration: 0.7,
+      ease: "none",
+      scrambleText: { text: label.dataset.text ?? "", chars: "lowerCase", speed: 0.5, revealDelay: 0.12 },
+      overwrite: true
+    })
+  }
+  root.addEventListener("pointerover", scrambleOver)
+  const scrambles = [() => root.removeEventListener("pointerover", scrambleOver)]
+
   // The part leans a little toward the pointer.
   const leanX = gsap.quickTo(rig, "pointerX", { duration: 1.2, ease: "power3.out" })
   const leanY = gsap.quickTo(rig, "pointerY", { duration: 1.2, ease: "power3.out" })
@@ -387,6 +407,27 @@ export const choreograph = (
 
   const media = gsap.matchMedia()
   const reveals = bodies.map(revealOf)
+
+  // The footer follows the stage and reveals like a panel, when it arrives.
+  const foot = root.querySelector<HTMLElement>(".site-foot")
+  const footReveal = foot === null ? undefined : revealOf(foot)
+  const footTrigger = foot === null || footReveal === undefined ? undefined : ScrollTrigger.create({
+    trigger: foot,
+    start: "top 82%",
+    onEnter: () => footReveal.timeScale(1).play(),
+    onLeaveBack: () => footReveal.timeScale(1.6).reverse()
+  })
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) footReveal?.progress(1)
+
+  // The header and the rail belong to the stage. They step aside for the footer.
+  const aside = (targets: string, start: string) =>
+    foot === null ? undefined : ScrollTrigger.create({
+      trigger: foot,
+      start,
+      onEnter: () => gsap.to(all(targets), { autoAlpha: 0, duration: 0.3, overwrite: "auto" }),
+      onLeaveBack: () => gsap.to(all(targets), { autoAlpha: 1, duration: 0.3, overwrite: "auto" })
+    })
+  const asides = [aside(".rail", "top 72%"), aside(".top", "top 96px")]
 
   media.add(STAGED, () => {
     const shown = bodies.map(() => false)
@@ -686,6 +727,10 @@ export const choreograph = (
       window.removeEventListener("pointermove", follow)
       window.removeEventListener("resize", refit)
       rolls.forEach((remove) => remove())
+      scrambles.forEach((remove) => remove())
+      footTrigger?.kill()
+      asides.forEach((trigger) => trigger?.kill())
+      footReveal?.kill()
     }
   }
 }

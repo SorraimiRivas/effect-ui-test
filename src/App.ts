@@ -196,6 +196,11 @@ export const App = Html.component({
         )
       )
 
+    // Button labels do something else under the pointer: the letters shuffle
+    // and settle back into the words.
+    const scramble = (text: string) =>
+      h.span.class("scramble").attr("data-text", text).children(text)
+
     // A headline is set line by line, and each line rises out of its own mask.
     const lines = (...text: ReadonlyArray<string>) =>
       text.map((line) =>
@@ -235,23 +240,21 @@ export const App = Html.component({
       h.div.class("panel-body").children(
       h.h1.children(...lines("Make your", "move.")),
       h.p.class("lede").attr("data-r", "fade").children(
-        "Lathe builds custom software for web and mobile, and redesigns the software you already have."
-      ),
-      h.p.class("creed").attr("data-r", "fade").children(
-        h.strong.children("AI meets experience."),
-        " Models draft, test and check at machine speed. Engineers who have shipped for years decide what is good enough to go live. That second half is what vibe-coded software leaves out."
+        "Lathe builds custom software for web and mobile, and redesigns the software you already have. ",
+        h.strong.children("AI meets experience:"),
+        " models do the drafting and the checking, and engineers who have shipped for years decide what goes live."
       ),
       h.div.class("actions").attr("data-r", "fade").children(
         h.button
           .class("button is-solid")
           .attr("type", "button")
           .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-          .children(roll("Start a project")),
+          .children(scramble("Start a project")),
         h.button
           .class("button")
           .attr("type", "button")
           .on("click", AppMessage.ClickedSection({ panel: 2 }))
-          .children(roll("See the work"))
+          .children(scramble("See the work"))
       )
     )
     )
@@ -305,13 +308,10 @@ export const App = Html.component({
               h.div.class("frame").attr("data-r", "card").children(
                 h.img.attr("src", project.image).attr("alt", project.alt).attr("draggable", "false")
               ),
-              h.div.class("work-caption").attr("data-r", "fade").children(
+              h.a.class("work-caption").attr("href", `#work-${project.slug}`).attr("data-r", "fade").children(
                 h.h3.children(project.name),
-                h.p.children(project.client),
-                h.a
-                  .class("work-state is-live")
-                  .attr("href", `#work-${project.slug}`)
-                  .children(roll("Read the case"))
+                h.span.class("work-state").children(roll("Read the case")),
+                h.p.children(project.client)
               )
             )
           )
@@ -396,59 +396,110 @@ export const App = Html.component({
         mark(5),
         h.h2.children(...lines("Have something", "that has to work?")),
         h.p.class("lede").attr("data-r", "fade").children(
-          "Tell us what it is and when it is due. You will hear back from an engineer within one working day."
+          "Tell us what it is and what it has to do. An engineer will write back soon."
         ),
         h.a.class("button is-solid").attr("href", "mailto:hello@lathe.studio").attr("data-r", "fade").children(
-          roll("hello@lathe.studio")
+          scramble("hello@lathe.studio")
         )
       ),
-      // A place held for something not built yet: a paid first conversation.
-      h.aside.class("slot").attr("data-r", "fade").attr("aria-label", "The opening, coming soon").children(
-        h.div.class("slot-head").children(
+      // A place held for something not built yet: a paid first conversation,
+      // drawn as the chat window it will be. Nothing in it works.
+      h.aside.class("slot").attr("data-r", "fade").attr("aria-label", "The opening, a chat that is coming soon").children(
+        h.div.class("slot-bar").children(
+          h.span.class("slot-lamp").attr("aria-hidden", "true"),
           h.h3.children("The opening"),
           h.p.class("slot-tag").children("Coming soon")
         ),
-        h.p.children(
-          "Tell our model what you want built. It answers questions about how we work and sketches a direction with you: colours, type and tone. An idea you can hold, not a website."
-        ),
-        h.div.class("slot-chat").attr("aria-hidden", "true").children(
+        h.div.class("slot-chat").children(
+          h.p.class("slot-answer").children(
+            "Tell me what you want built. I can answer questions about how we work, and sketch a direction with you: colours, type and tone."
+          ),
           h.p.class("slot-ask").children("A booking app for a dive school. Calm, exact, a little salty."),
           h.div.class("slot-answer").children(
-            h.div.class("slot-swatches").children(
+            h.div.class("slot-swatches").attr("aria-hidden", "true").children(
               ...["#0b2a3a", "#1f6f8b", "#9fd3c7", "#f2efe6", "#e07a3f"].map((colour) =>
                 h.span.style({ background: colour })
               )
             ),
-            h.p.children(h.span.class("slot-type").children("Aa"), "Depth log, set in a steady grotesque")
+            h.p.children(h.span.class("slot-type").children("Aa"), "Depth log, in a steady grotesque")
+          )
+        ),
+        h.div.class("slot-input").children(
+          h.input
+            .attr("type", "text")
+            .attr("aria-label", "Your message. The chat is not open yet.")
+            .attr("placeholder", "Describe what you want built")
+            .disabled(true),
+          h.button.attr("type", "button").attr("aria-label", "Send").disabled(true).children(
+            h.svg.attr("viewBox", "0 0 24 24").attr("aria-hidden", "true").children(
+              h.path.attr("d", "M5 12h13M12 5l7 7-7 7")
+            )
           )
         ),
         h.p.class("slot-terms").children(
-          "A small fee opens the conversation. It comes off the price if we build it."
-        )
-      ),
-      h.footer.class("foot").children(
-        h.div.class("foot-columns").children(
-          ...footer.map((column) =>
-            h.div.children(
-              h.span.class("rule").attr("data-r", "rule"),
-              h.h3.attr("data-r", "fade").children(column.heading),
-              ...column.lines.map((line) => h.p.attr("data-r", "fade").children(line))
-            )
-          ),
-          h.div.children(
-            h.span.class("rule").attr("data-r", "rule"),
-            h.h3.attr("data-r", "fade").children("Colophon"),
-            h.p.attr("role", "status").attr("data-r", "fade").children(rendererLine(model.renderer)),
-            h.p.attr("data-r", "fade").children("© 2026 Lathe Studio B.V.")
-          )
-        ),
-        h.p.class("wordmark").attr("aria-hidden", "true").children(
-          ..."Lathe".split("").map((letter) =>
-            h.span.class("line").children(h.span.attr("data-r", "char").children(letter))
-          )
+          "A small fee will open the conversation, and it comes off the price if we build it."
         )
       )
     )
+    )
+
+    // The footer follows the stage as an ordinary part of the page.
+    const siteFoot = h.footer.class("site-foot").children(
+      h.div.class("foot-lead").children(
+        h.p.class("foot-pitch").children(
+          ...lines("Custom software,", "made to be trusted.")
+        ),
+        h.button
+          .class("button is-solid")
+          .attr("type", "button")
+          .attr("data-r", "fade")
+          .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
+          .children(scramble("Start a project"))
+      ),
+      h.div.class("foot-columns").children(
+        h.div.children(
+          h.span.class("rule").attr("data-r", "rule"),
+          h.h3.attr("data-r", "fade").children("Explore"),
+          h.ul.children(
+            ...sections.map((section) =>
+              h.li.attr("data-r", "fade").children(
+                h.button
+                  .attr("type", "button")
+                  .on("click", AppMessage.ClickedSection({ panel: section.panel }))
+                  .children(roll(section.name))
+              )
+            ),
+            h.li.attr("data-r", "fade").children(h.a.attr("href", "#work").children(roll("Case studies")))
+          )
+        ),
+        ...footer.map((column) =>
+          h.div.children(
+            h.span.class("rule").attr("data-r", "rule"),
+            h.h3.attr("data-r", "fade").children(column.heading),
+            h.ul.children(
+              ...column.lines.map((line) =>
+                h.li.attr("data-r", "fade").children(
+                  line.href === undefined ? line.text : h.a.attr("href", line.href).children(roll(line.text))
+                )
+              )
+            )
+          )
+        )
+      ),
+      h.p.class("wordmark").attr("aria-hidden", "true").children(
+        ..."Lathe".split("").map((letter) =>
+          h.span.class("line").children(h.span.attr("data-r", "char").children(letter))
+        )
+      ),
+      h.div.class("foot-base").children(
+        h.p.attr("data-r", "fade").children("© 2026 Lathe Studio"),
+        h.p.attr("role", "status").attr("data-r", "fade").children(rendererLine(model.renderer)),
+        h.button
+          .attr("type", "button")
+          .attr("data-r", "fade")
+          .on("click", AppMessage.ClickedSection({ panel: 0 }))
+          .children(roll("Back to the top"))
+      )
     )
 
     // The route, as a rail: the six pieces in order, the one in play lit.
@@ -501,7 +552,7 @@ export const App = Html.component({
             .class("button is-small top-cta")
             .attr("type", "button")
             .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-            .children(roll("Start a project")),
+            .children(scramble("Start a project")),
           h.button
             .class("menu-toggle")
             .attr("type", "button")
@@ -515,7 +566,7 @@ export const App = Html.component({
             .class("button is-solid")
             .attr("type", "button")
             .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-            .children(roll("Start a project"))
+            .children(scramble("Start a project"))
         ),
         rail,
         h.div.class("cursor").attr("aria-hidden", "true").children("Drag"),
@@ -538,7 +589,8 @@ export const App = Html.component({
             studioPanel,
             contactPanel
           )
-        )
+        ),
+        siteFoot
       )
   }
 })
