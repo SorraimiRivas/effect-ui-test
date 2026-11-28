@@ -168,10 +168,8 @@ h3 {
 
 .roll-letters {
   display: inline-flex;
-  overflow: hidden;
-  /* Room for descenders inside the mask. */
-  padding-block: 0.12em;
-  margin-block: -0.12em;
+  /* The mask reaches a little past the line, so no letter is shaved at rest. */
+  clip-path: inset(-0.2em -0.1em);
   white-space: pre;
 }
 
@@ -180,13 +178,12 @@ h3 {
   display: inline-block;
 }
 
+/* The copy waits below the mask. The roll lifts both by this same distance. */
 .roll-letter::after {
   content: attr(data-letter);
   position: absolute;
-  top: 100%;
+  top: calc(100% + 0.5em);
   left: 0;
-  /* Clear of the mask's padding, so the copy stays hidden until it rolls in. */
-  padding-top: 0.24em;
 }
 
 .lede strong {
@@ -246,10 +243,38 @@ h3 {
   --on: var(--ink);
 }
 
-.button .scramble {
+/* Under the pointer the label steps aside and an arrow arrives beside it. */
+.button .label {
   display: inline-block;
   line-height: 1;
   white-space: nowrap;
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.button::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  line-height: 1;
+  opacity: 0;
+  transform: translate(-0.9em, -50%);
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 240ms;
+}
+
+.button.is-small::after {
+  right: 0.6rem;
+}
+
+.button:hover:not(:disabled) .label,
+.button:focus-visible .label {
+  transform: translateX(-0.55em);
+}
+
+.button:hover:not(:disabled)::after,
+.button:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
 .button.is-small {

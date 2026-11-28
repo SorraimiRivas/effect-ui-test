@@ -196,10 +196,8 @@ export const App = Html.component({
         )
       )
 
-    // Button labels do something else under the pointer: the letters shuffle
-    // and settle back into the words.
-    const scramble = (text: string) =>
-      h.span.class("scramble").attr("data-text", text).children(text)
+    // Button labels are plain: the stylesheet slides an arrow in beside them.
+    const label = (text: string) => h.span.class("label").children(text)
 
     // A headline is set line by line, and each line rises out of its own mask.
     const lines = (...text: ReadonlyArray<string>) =>
@@ -240,21 +238,21 @@ export const App = Html.component({
       h.div.class("panel-body").children(
       h.h1.children(...lines("Make your", "move.")),
       h.p.class("lede").attr("data-r", "fade").children(
-        "Lathe builds custom software for web and mobile, and redesigns the software you already have. ",
+        "Lathe designs and builds custom software for web and mobile, and modernises the systems you already depend on. ",
         h.strong.children("AI meets experience:"),
-        " models do the drafting and the checking, and engineers who have shipped for years decide what goes live."
+        " AI accelerates the drafting and the testing, while senior engineers review every change and stand behind what ships."
       ),
       h.div.class("actions").attr("data-r", "fade").children(
         h.button
           .class("button is-solid")
           .attr("type", "button")
           .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-          .children(scramble("Start a project")),
+          .children(label("Start a project")),
         h.button
           .class("button")
           .attr("type", "button")
           .on("click", AppMessage.ClickedSection({ panel: 2 }))
-          .children(scramble("See the work"))
+          .children(label("See the work"))
       )
     )
     )
@@ -399,7 +397,7 @@ export const App = Html.component({
           "Tell us what it is and what it has to do. An engineer will write back soon."
         ),
         h.a.class("button is-solid").attr("href", "mailto:hello@lathe.studio").attr("data-r", "fade").children(
-          scramble("hello@lathe.studio")
+          label("hello@lathe.studio")
         )
       ),
       // A place held for something not built yet: a paid first conversation,
@@ -454,7 +452,7 @@ export const App = Html.component({
           .attr("type", "button")
           .attr("data-r", "fade")
           .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-          .children(scramble("Start a project"))
+          .children(label("Start a project"))
       ),
       h.div.class("foot-columns").children(
         h.div.children(
@@ -552,7 +550,7 @@ export const App = Html.component({
             .class("button is-small top-cta")
             .attr("type", "button")
             .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-            .children(scramble("Start a project")),
+            .children(label("Start a project")),
           h.button
             .class("menu-toggle")
             .attr("type", "button")
@@ -566,7 +564,7 @@ export const App = Html.component({
             .class("button is-solid")
             .attr("type", "button")
             .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-            .children(scramble("Start a project"))
+            .children(label("Start a project"))
         ),
         rail,
         h.div.class("cursor").attr("aria-hidden", "true").children("Drag"),

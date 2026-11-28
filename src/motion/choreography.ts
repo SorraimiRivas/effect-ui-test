@@ -16,7 +16,6 @@ import { gsap } from "gsap"
 import { Draggable } from "gsap/Draggable"
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin"
 import { InertiaPlugin } from "gsap/InertiaPlugin"
-import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin"
 import { ScrollToPlugin } from "gsap/ScrollToPlugin"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { crossing, paintPanel } from "./crossing.ts"
@@ -27,8 +26,7 @@ gsap.registerPlugin(
   ScrollToPlugin,
   Draggable,
   InertiaPlugin,
-  DrawSVGPlugin,
-  ScrambleTextPlugin
+  DrawSVGPlugin
 )
 
 /** What the interface asks of the motion. It comes from the Model. */
@@ -332,51 +330,30 @@ export const choreograph = (
   // --- small things -------------------------------------------------------------
 
   // Hoverable text rolls over: each letter slides up and its copy follows it
-  // in from below, one letter after the next.
+  // in from below, one letter after the next. The copy lands exactly where
+  // the letter was, so the roll ends by putting the letters back unseen and
+  // nothing has to travel when the pointer leaves.
   const rolls = all(".roll").map((text) => {
     const host = text.closest<HTMLElement>("button, a, .service") ?? text
     const letters = all(".roll-letter", text)
-    const over = () =>
-      gsap.to(letters, {
+    let rolling: gsap.core.Tween | undefined
+    const over = () => {
+      if (rolling?.isActive()) return
+      rolling = gsap.fromTo(letters, { yPercent: 0, y: 0 }, {
         yPercent: -100,
+        y: "-0.5em",
         duration: 0.5,
         ease: "power3.out",
         stagger: { each: 0.018, from: "start" },
-        overwrite: true
+        onComplete: () => gsap.set(letters, { yPercent: 0, y: 0 })
       })
-    const out = () =>
-      gsap.to(letters, {
-        yPercent: 0,
-        duration: 0.45,
-        ease: "power3.out",
-        stagger: { each: 0.014, from: "end" },
-        overwrite: true
-      })
+    }
     host.addEventListener("pointerenter", over)
-    host.addEventListener("pointerleave", out)
     return () => {
       host.removeEventListener("pointerenter", over)
-      host.removeEventListener("pointerleave", out)
+      rolling?.kill()
     }
   })
-
-  // Button labels shuffle and settle. The width is held, so the button keeps its shape.
-  // One listener for the page, so a label drawn again later is still found.
-  const scrambleOver = (event: PointerEvent) => {
-    const host = (event.target as Element).closest<HTMLElement>("button, a")
-    if (host === null || (event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) return
-    const label = host.querySelector<HTMLElement>(".scramble")
-    if (label === null) return
-    if (label.style.width === "") label.style.width = `${label.offsetWidth}px`
-    gsap.to(label, {
-      duration: 0.7,
-      ease: "none",
-      scrambleText: { text: label.dataset.text ?? "", chars: "lowerCase", speed: 0.5, revealDelay: 0.12 },
-      overwrite: true
-    })
-  }
-  root.addEventListener("pointerover", scrambleOver)
-  const scrambles = [() => root.removeEventListener("pointerover", scrambleOver)]
 
   // The part leans a little toward the pointer.
   const leanX = gsap.quickTo(rig, "pointerX", { duration: 1.2, ease: "power3.out" })
@@ -730,7 +707,6 @@ export const choreograph = (
       window.removeEventListener("pointermove", follow)
       window.removeEventListener("resize", refit)
       rolls.forEach((remove) => remove())
-      scrambles.forEach((remove) => remove())
       footTrigger?.kill()
       asides.forEach((trigger) => trigger?.kill())
       footReveal?.kill()
