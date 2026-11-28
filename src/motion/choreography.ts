@@ -64,6 +64,7 @@ const poses = [
   { x: 0.74, y: 0.3, scale: 0.9, endOn: 0 }
 ] as const
 
+const WORK_PANEL = 2
 const HOLD = 0.55
 const CROSSING = 1
 // A wipe carries the part the whole width of the screen, so it gets more scroll.
@@ -211,6 +212,9 @@ export const choreograph = (
 
   const draggable = Draggable.create(track, {
     type: "x",
+    // With a mouse the Drag label is the cursor, so the arrow is hidden.
+    cursor: window.matchMedia("(hover: hover) and (pointer: fine)").matches ? "none" : "grab",
+    activeCursor: window.matchMedia("(hover: hover) and (pointer: fine)").matches ? "none" : "grabbing",
     inertia: true,
     bounds: measure(),
     edgeResistance: 0.8,
@@ -241,20 +245,27 @@ export const choreograph = (
   const cursor = root.querySelector<HTMLElement>(".cursor")!
   const cursorX = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3.out" })
   const cursorY = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3.out" })
+  let cursorShown = false
+  const showCursor = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || cursorShown) return
+    cursorShown = true
+    gsap.set(cursor, { x: event.clientX, y: event.clientY })
+    gsap.to(cursor, { scale: 1, autoAlpha: 1, duration: 0.4, ease: "back.out(2)", overwrite: true })
+  }
   const overCarousel = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return
+    // The panel can arrive under a pointer that never moved onto it.
+    showCursor(event)
     cursorX(event.clientX)
     cursorY(event.clientY)
   }
-  const showCursor = (event: PointerEvent) => {
-    if (event.pointerType !== "mouse") return
-    gsap.set(cursor, { x: event.clientX, y: event.clientY })
-    gsap.to(cursor, { scale: 1, autoAlpha: 1, duration: 0.4, ease: "back.out(2)" })
+  const hideCursor = () => {
+    if (!cursorShown) return
+    cursorShown = false
+    gsap.to(cursor, { scale: 0.3, autoAlpha: 0, duration: 0.25, ease: "power2.in", overwrite: true })
   }
-  const hideCursor = () =>
-    gsap.to(cursor, { scale: 0.3, autoAlpha: 0, duration: 0.25, ease: "power2.in" })
-  const pressCursor = () => gsap.to(cursor, { scale: 0.78, duration: 0.2 })
-  const releaseCursor = () => gsap.to(cursor, { scale: 1, duration: 0.3 })
+  const pressCursor = () => cursorShown && gsap.to(cursor, { scale: 0.78, duration: 0.2 })
+  const releaseCursor = () => cursorShown && gsap.to(cursor, { scale: 1, duration: 0.3 })
   gsap.set(cursor, { xPercent: -50, yPercent: -50, scale: 0.3, autoAlpha: 0 })
   viewport.addEventListener("pointerenter", showCursor)
   viewport.addEventListener("pointermove", overCarousel)
@@ -366,58 +377,89 @@ export const choreograph = (
     })
 
     gsap.set(grounds.slice(1), { clipPath: "circle(0% at 50% 50%)" })
-    gsap.set(rig, { ...poses[0], profile: 0, spin: 0, opacity: 1 })
+
+    // Where the piece is, as a plain function of where the timeline is. It is
+    // not tweened: a tween remembers where it started from, and the same
+    // moment could then look different going back than it did going forward.
+    const sineInOut = gsap.parseEase("sine.inOut")
+    const powerIn = gsap.parseEase("power3.in")
+    const powerOut = gsap.parseEase("power3.out")
+    const part = (from: number, length: number, at: number) =>
+      gsap.utils.clamp(0, 1, (at - from) / length)
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t
+    const placePiece = (time: number) => {
+      let i = 0
+      while (i < route.length && time >= labels[i + 1]!) i++
+      const here = poses[i]!
+      if (i === route.length) {
+        Object.assign(rig, here, { profile: i, spin: i * 2, opacity: 1 })
+        return
+      }
+      const next = poses[i + 1]!
+      const at = time - (labels[i]! + HOLD)
+      if (route[i] === "wipe") {
+        // ── Across the screen, changing shape on the way.
+        const t = sineInOut(part(0.05, 2, at))
+        rig.x = mix(here.x, next.x, t)
+        rig.y = mix(here.y, next.y, t)
+        rig.scale = mix(here.scale, next.scale, t)
+        rig.endOn = mix(here.endOn, next.endOn, t)
+        rig.profile = i + t
+        rig.spin = (i + t) * 2
+        rig.opacity = 1
+      } else if (at < 0.7) {
+        // ◯ To the middle, turning to face us, then toward us until it is gone.
+        const t = sineInOut(part(0, 0.3, at))
+        rig.x = mix(here.x, 0, t)
+        rig.y = mix(here.y, 0, t)
+        rig.endOn = mix(here.endOn, 1, t)
+        rig.scale = at < 0.3 ? mix(here.scale, 0.85, t) : mix(0.85, 7.5, powerIn(part(0.3, 0.46, at)))
+        rig.profile = i
+        rig.spin = i * 2
+        rig.opacity = 1 - part(0.55, 0.14, at)
+      } else {
+        // The next piece arrives from close up and settles in its place.
+        const t = powerOut(part(0.7, 0.3, at))
+        rig.x = mix(next.x * 0.6, next.x, t)
+        rig.y = mix(next.y * 0.6, next.y, t)
+        rig.scale = mix(3.2, next.scale, t)
+        rig.endOn = mix(0.8, next.endOn, t)
+        rig.profile = i + 1
+        rig.spin = (i + 1) * 2
+        rig.opacity = part(0.7, 0.12, at)
+      }
+    }
 
     route.forEach((kind, i) => {
       const start = labels[i]! + HOLD
-      const next = poses[i + 1]!
-      // Every move names where it starts. A tween that reads its start from
-      // wherever the part happens to be can record the wrong place if the
-      // first jump comes while something else is still moving it.
-      const here = { ...poses[i]!, profile: i, spin: i * 2 }
-      const lazy = { immediateRender: false }
       // The old words leave first.
       master.to(bodies[i]!, { autoAlpha: 0, yPercent: -5, duration: 0.28, ease: "power2.in" }, start)
 
       if (kind === "iris") {
         // ◯ The part comes to the middle and turns to face us: a circle.
         // The circle opens until it is the next panel.
-        master
-          .fromTo(rig, here, { x: 0, y: 0, endOn: 1, scale: 0.85, duration: 0.3, ...lazy }, start)
-          .fromTo(rig, { scale: 0.85 }, { scale: 7.5, duration: 0.46, ease: "power3.in", ...lazy }, start + 0.3)
-          .fromTo(rig, { opacity: 1 }, { opacity: 0, duration: 0.14, ease: "none", ...lazy }, start + 0.55)
-          .fromTo(
-            grounds[i + 1]!,
-            { clipPath: "circle(0% at 50% 50%)" },
-            { clipPath: "circle(72% at 50% 50%)", duration: 0.46, ease: "power3.in" },
-            start + 0.3
-          )
-          .set(rig, { profile: i + 1, spin: (i + 1) * 2 }, start + 0.7)
-          .fromTo(
-            rig,
-            { x: next.x * 0.6, y: next.y * 0.6, scale: 3.2, endOn: 0.8 },
-            { ...next, duration: 0.3, ease: "power3.out", immediateRender: false },
-            start + 0.7
-          )
-          .fromTo(rig, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none", ...lazy }, start + 0.7)
+        master.fromTo(
+          grounds[i + 1]!,
+          { clipPath: "circle(0% at 50% 50%)" },
+          { clipPath: "circle(72% at 50% 50%)", duration: 0.46, ease: "power3.in" },
+          start + 0.3
+        )
         revealAt.push(start + 0.68)
       } else {
         // ── The part crosses the screen, and the next panel follows it across.
         const fromRight = i % 4 === 1
-        master
-          .fromTo(rig, here, { ...next, profile: i + 1, spin: (i + 1) * 2, duration: 2, ease: "sine.inOut", ...lazy }, start + 0.05)
-          .fromTo(
-            grounds[i + 1]!,
-            { clipPath: fromRight ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)" },
-            { clipPath: "inset(0% 0% 0% 0%)", duration: 0.62, ease: "power3.inOut" },
-            start + 0.75
-          )
+        master.fromTo(
+          grounds[i + 1]!,
+          { clipPath: fromRight ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 0.62, ease: "power3.inOut" },
+          start + 0.75
+        )
         revealAt.push(start + 1.4)
       }
       labels.push(start + (kind === "wipe" ? WIPE : CROSSING))
     })
-    master.to({}, { duration: HOLD })
-    const total = master.duration()
+    const total = labels[labels.length - 1]! + HOLD
+    master.to({}, { duration: total }, 0)
 
     const rail = root.querySelector<HTMLElement>(".rail-fill")
     if (rail !== null) {
@@ -425,6 +467,7 @@ export const choreograph = (
     }
 
     function sync(time: number) {
+      placePiece(time)
       let current = 0
       bodies.forEach((_, i) => {
         const past = time >= revealAt[i]! - 0.001
@@ -439,6 +482,8 @@ export const choreograph = (
       })
       // Bodies overlap, so only the panel in view may take the pointer.
       bodies.forEach((body, i) => body.toggleAttribute("data-live", i === current))
+      // The Drag label belongs to the work panel and leaves with it.
+      if (current !== WORK_PANEL) hideCursor()
       enter(current)
     }
 

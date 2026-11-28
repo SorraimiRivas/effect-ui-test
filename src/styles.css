@@ -908,6 +908,13 @@ h3 {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* The Drag label is the cursor over the carousel, so the arrow steps aside. */
+  .work-viewport,
+  .work-viewport .work-track,
+  .work-viewport .work-track:active {
+    cursor: none;
+  }
+
   .cursor {
     position: fixed;
     top: 0;
