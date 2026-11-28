@@ -37,8 +37,8 @@ intro ── ◯ ── ✕        the hero irises into Services
 - **◯ iris.** The part comes to the middle of the screen and turns to face
   you, so it reads as a circle. The circle opens until it is the next panel.
 - **── wipe.** The part crosses the screen and the next panel follows it.
-- **✕ reveal.** Each panel draws its cross first, then its headline rises line
-  by line, then the rest.
+- **✕ reveal.** Each panel first draws the outline of its chess piece, then
+  its headline rises line by line, then the rest.
 
 On a wide screen the six panels are stacked in one sticky stage and a single
 scrubbed timeline plays the route, snapping to each panel. On a phone, or for
@@ -68,6 +68,7 @@ that was asked for.
 | [`src/motion/choreography.ts`](src/motion/choreography.ts) | Every animation, in GSAP: the scroll route, the reveals, the draggable work carousel, the photo deck, the menu. |
 | [`src/motion/turnedPart.ts`](src/motion/turnedPart.ts) | The steel chess piece, in three.js. Six pieces, one per panel from the king down to the pawn, blended as the route moves. |
 | [`src/motion/crossing.ts`](src/motion/crossing.ts) | The long jump: paints the two pages and holds the numbers the particles are drawn from. |
+| [`src/motion/pieces.ts`](src/motion/pieces.ts) | The six chess pieces as numbers. three.js turns them into solids, and the page draws the same shapes as outlines beside each heading and in the rail. |
 | [`src/motion/rig.ts`](src/motion/rig.ts) | One plain object. GSAP tweens its numbers and three.js reads them every frame. This is the whole bridge between the two. |
 | [`src/content.ts`](src/content.ts) | The words and the pictures. |
 

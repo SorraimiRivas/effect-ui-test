@@ -14,20 +14,20 @@ export const CONTACT_PANEL = 5
 
 export const services = [
   {
-    name: "Product engineering",
-    detail: "Web and mobile apps, from the first commit to the release nobody notices because nothing broke."
+    name: "Custom web software",
+    detail: "Dashboards, portals and internal tools, shaped around how your team already works."
   },
   {
-    name: "Platform and infrastructure",
-    detail: "APIs, data pipelines and the deploy path. Built so your own team can run it without us."
+    name: "Mobile apps",
+    detail: "iOS and Android from one codebase, with offline use and store review handled."
   },
   {
-    name: "Design systems",
-    detail: "One set of components, in code and in Figma, that both sides actually use."
+    name: "Redesign",
+    detail: "The software you already have, rebuilt screen by screen without stopping the business that runs on it."
   },
   {
     name: "Rescue and audits",
-    detail: "A stalled build or a slow app, read line by line, with a written plan inside ten working days."
+    detail: "A stalled or AI-generated build, read line by line by an engineer, with a written plan inside ten working days."
   }
 ] as const
 
@@ -85,12 +85,12 @@ export const steps = [
   {
     when: "Weeks 1 to 2",
     name: "Prototype",
-    detail: "The riskiest screen, working end to end, in front of five real users."
+    detail: "Models draft the first version in days. Five real users try the riskiest screen."
   },
   {
     when: "Weeks 3 to 10",
     name: "Build",
-    detail: "A release every Friday. You see the same board and the same repository we do."
+    detail: "A release every Friday. Models write and test beside us, and an engineer reads every line."
   },
   {
     when: "After launch",
@@ -118,7 +118,7 @@ export const principles = [
   },
   {
     name: "Seen by a second engineer",
-    detail: "No change reaches production on one person's word. Someone else reads it, questions it and signs it.",
+    detail: "Whether a person or a model wrote it, no change goes live until an engineer has read it, questioned it and signed it.",
     image: "img/studio-review.jpg",
     alt: "An approved pull request with its diff and a review comment"
   },

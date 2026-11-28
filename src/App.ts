@@ -18,6 +18,7 @@ import {
   work
 } from "./content.ts"
 import type { StageEvent } from "./motion/choreography.ts"
+import { outline } from "./motion/pieces.ts"
 import type { Backend } from "./motion/turnedPart.ts"
 
 const DirectionSchema = Schema.Struct({
@@ -95,9 +96,9 @@ const rendererLine = (renderer: AppModel["renderer"]) => {
     case "starting":
       return "Starting the renderer."
     case "none":
-      return "The steel part needs WebGPU or WebGL 2, and this browser has neither."
+      return "The chess pieces need WebGPU or WebGL 2, and this browser has neither."
     default:
-      return `The steel part is turned live by three.js on ${renderer}.`
+      return `The chess pieces are turned live by three.js on ${renderer}.`
   }
 }
 
@@ -138,17 +139,28 @@ export const App = Html.component({
     )
   ],
   view: (h, model) => {
-    // ✕ The mark a panel draws before anything else in it appears.
-    const cross = () =>
+    // The mark a panel draws before anything else in it appears: the outline
+    // of the chess piece that stands on that panel.
+    const mark = (piece: number) =>
       h.svg
-        .class("cross")
+        .class("piece-mark")
         .attr("data-r", "x")
-        .attr("viewBox", "0 0 24 24")
+        .attr("viewBox", "0 0 100 120")
         .attr("aria-hidden", "true")
-        .children(
-          h.path.attr("d", "M3 3 21 21"),
-          h.path.attr("d", "M21 3 3 21")
+        .children(h.path.attr("d", outline(piece)))
+
+    // Text that rolls over under the pointer, one letter after the next. Each
+    // letter carries a copy of itself just below, and GSAP slides both up.
+    const roll = (text: string) =>
+      h.span.class("roll").children(
+        h.span.class("roll-words").children(text),
+        h.span.class("roll-letters").attr("aria-hidden", "true").children(
+          ...Array.from(text, (letter) => {
+            const shown = letter === " " ? "\u00a0" : letter
+            return h.span.class("roll-letter").attr("data-letter", shown).children(shown)
+          })
         )
+      )
 
     // A headline is set line by line, and each line rises out of its own mask.
     const lines = (...text: ReadonlyArray<string>) =>
@@ -164,7 +176,7 @@ export const App = Html.component({
               .attr("type", "button")
               .attr("aria-current", model.panel === section.panel ? "true" : undefined)
               .on("click", AppMessage.ClickedSection({ panel: section.panel }))
-              .children(section.name)
+              .children(roll(section.name))
           )
         )
       )
@@ -187,21 +199,25 @@ export const App = Html.component({
     const hero = h.section.class("panel", "panel-hero").attr("data-panel", "0").children(
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
-      h.h1.children(...lines("Software,", "turned to", "tolerance.")),
+      h.h1.children(...lines("Make your", "move.")),
       h.p.class("lede").attr("data-r", "fade").children(
-        "Lathe is a software studio in Rotterdam. We design, build and run web and mobile products for companies that cannot afford a second attempt."
+        "Lathe builds custom software for web and mobile, and redesigns the software you already have."
+      ),
+      h.p.class("creed").attr("data-r", "fade").children(
+        h.strong.children("AI meets experience."),
+        " Models draft, test and check at machine speed. Engineers who have shipped for years decide what is good enough to go live. That second half is what vibe-coded software leaves out."
       ),
       h.div.class("actions").attr("data-r", "fade").children(
         h.button
           .class("button is-solid")
           .attr("type", "button")
           .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-          .children("Start a project"),
+          .children(roll("Start a project")),
         h.button
           .class("button")
           .attr("type", "button")
           .on("click", AppMessage.ClickedSection({ panel: 2 }))
-          .children("See the work")
+          .children(roll("See the work"))
       )
     )
     )
@@ -210,13 +226,13 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("column").children(
-        cross(),
+        mark(1),
         h.h2.children(...lines("What we", "take on")),
         h.ul.class("services").children(
           ...services.map((service) =>
             h.li.class("service").children(
               h.span.class("rule").attr("data-r", "rule"),
-              h.h3.attr("data-r", "fade").children(service.name),
+              h.h3.attr("data-r", "fade").children(roll(service.name)),
               h.p.attr("data-r", "fade").children(service.detail)
             )
           )
@@ -229,7 +245,7 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("work-head").children(
-        h.div.children(cross(), h.h2.children(...lines("Selected work"))),
+        h.div.children(mark(2), h.h2.children(...lines("Selected work"))),
         h.div.class("work-controls").attr("data-r", "fade").children(
           h.p.class("count").attr("aria-live", "polite").children(
             h.span.class("count-now").children(String(model.work + 1)),
@@ -267,7 +283,7 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("column").children(
-        cross(),
+        mark(3),
         h.h2.children(...lines("Ten weeks,", "four moves")),
         h.p.class("lede").attr("data-r", "fade").children(
           "Every build runs to the same plan, so you always know which week you are in and what arrives on Friday."
@@ -291,7 +307,7 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("column").children(
-        cross(),
+        mark(4),
         h.h2.children(...lines("Built to", "be trusted")),
         h.p.class("lede").attr("data-r", "fade").children(
           "Our software handles other people's money, schedules and records. Four rules hold on every project, whoever the client is."
@@ -305,7 +321,7 @@ export const App = Html.component({
                   .attr("type", "button")
                   .attr("aria-expanded", index === model.deck ? "true" : "false")
                   .on("click", AppMessage.ChosePrinciple({ index }))
-                  .children(principle.name)
+                  .children(roll(principle.name))
               ),
               h.div.class("principle-detail").attr("data-r", "fade").children(h.p.children(principle.detail))
             )
@@ -336,13 +352,37 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("contact").children(
-        cross(),
+        mark(5),
         h.h2.children(...lines("Have something", "that has to work?")),
         h.p.class("lede").attr("data-r", "fade").children(
           "Tell us what it is and when it is due. You will hear back from an engineer within one working day."
         ),
         h.a.class("button is-solid").attr("href", "mailto:hello@lathe.studio").attr("data-r", "fade").children(
-          "hello@lathe.studio"
+          roll("hello@lathe.studio")
+        )
+      ),
+      // A place held for something not built yet: a paid first conversation.
+      h.aside.class("slot").attr("data-r", "fade").attr("aria-label", "The opening, coming soon").children(
+        h.div.class("slot-head").children(
+          h.h3.children("The opening"),
+          h.p.class("slot-tag").children("Coming soon")
+        ),
+        h.p.children(
+          "Tell our model what you want built. It answers questions about how we work and sketches a direction with you: colours, type and tone. An idea you can hold, not a website."
+        ),
+        h.div.class("slot-chat").attr("aria-hidden", "true").children(
+          h.p.class("slot-ask").children("A booking app for a dive school. Calm, exact, a little salty."),
+          h.div.class("slot-answer").children(
+            h.div.class("slot-swatches").children(
+              ...["#0b2a3a", "#1f6f8b", "#9fd3c7", "#f2efe6", "#e07a3f"].map((colour) =>
+                h.span.style({ background: colour })
+              )
+            ),
+            h.p.children(h.span.class("slot-type").children("Aa"), "Depth log, set in a steady grotesque")
+          )
+        ),
+        h.p.class("slot-terms").children(
+          "A small fee opens the conversation. It comes off the price if we build it."
         )
       ),
       h.footer.class("foot").children(
@@ -370,11 +410,22 @@ export const App = Html.component({
     )
     )
 
-    // The drawn route, as a rail: a cross for each panel, a circle for each iris.
-    const rail = h.div.class("rail").attr("aria-hidden", "true").children(
+    // The route, as a rail: the six pieces in order, the one in play lit.
+    const panelNames = ["Top", ...sections.map((section) => section.name), "Contact"]
+    const rail = h.nav.class("rail").attr("aria-label", "Panels, by chess piece").children(
       h.span.class("rail-line").children(h.span.class("rail-fill")),
-      ...["x", "o", "x", "x", "o", "x", "x", "o", "x"].map((mark) =>
-        h.span.class("rail-mark", mark === "o" ? "is-circle" : "is-cross")
+      ...panelNames.map((name, panel) =>
+        h.button
+          .class("rail-piece")
+          .attr("type", "button")
+          .attr("aria-label", name)
+          .attr("aria-current", model.panel === panel ? "true" : undefined)
+          .on("click", AppMessage.ClickedSection({ panel }))
+          .children(
+            h.svg.attr("viewBox", "0 0 100 120").attr("aria-hidden", "true").children(
+              h.path.attr("d", outline(panel))
+            )
+          )
       )
     )
 
@@ -401,7 +452,7 @@ export const App = Html.component({
             .attr("type", "button")
             .attr("aria-label", "Lathe, back to the top")
             .on("click", AppMessage.ClickedSection({ panel: 0 }))
-            .children("Lathe"),
+            .children(roll("Lathe")),
           h.nav.class("top-nav").attr("aria-label", "Sections").children(
             sectionLinks("top-links")
           ),
@@ -409,7 +460,7 @@ export const App = Html.component({
             .class("button is-small top-cta")
             .attr("type", "button")
             .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-            .children("Start a project"),
+            .children(roll("Start a project")),
           h.button
             .class("menu-toggle")
             .attr("type", "button")
@@ -423,7 +474,7 @@ export const App = Html.component({
             .class("button is-solid")
             .attr("type", "button")
             .on("click", AppMessage.ClickedSection({ panel: CONTACT_PANEL }))
-            .children("Start a project")
+            .children(roll("Start a project"))
         ),
         rail,
         h.div.class("cursor").attr("aria-hidden", "true").children("Drag"),

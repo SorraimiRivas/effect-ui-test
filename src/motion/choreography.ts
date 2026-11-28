@@ -61,7 +61,7 @@ const poses = [
   { x: 0.2, y: 0.7, scale: 0.4, endOn: 0 },
   { x: -0.54, y: 0.14, scale: 0.95, endOn: 0 },
   { x: -0.03, y: 0.42, scale: 0.7, endOn: 0 },
-  { x: 0.74, y: 0.3, scale: 0.9, endOn: 0 }
+  { x: 0.24, y: 0.4, scale: 0.6, endOn: 0 }
 ] as const
 
 const WORK_PANEL = 2
@@ -101,10 +101,9 @@ export const choreograph = (
         .fromTo(
           all<SVGPathElement>("[data-r=x] path", body),
           { drawSVG: "0%" },
-          { drawSVG: "100%", duration: 0.45, stagger: 0.14, ease: "power3.inOut" },
+          { drawSVG: "100%", duration: 1.1, ease: "power2.inOut" },
           0
         )
-        .fromTo(marks, { rotation: -90 }, { rotation: 0, duration: 0.9 }, 0)
     }
     const lines = all("[data-r=line]", body)
     if (lines.length > 0) {
@@ -316,23 +315,33 @@ export const choreograph = (
 
   // --- small things -------------------------------------------------------------
 
-  // Service names widen under the pointer.
-  const widen = (event: Event) =>
-    gsap.to((event.currentTarget as HTMLElement).querySelector("h3"), {
-      fontVariationSettings: "'wdth' 125, 'wght' 600",
-      duration: 0.6,
-      ease: "power3.out"
-    })
-  const narrow = (event: Event) =>
-    gsap.to((event.currentTarget as HTMLElement).querySelector("h3"), {
-      fontVariationSettings: "'wdth' 100, 'wght' 500",
-      duration: 0.6,
-      ease: "power3.out"
-    })
-  const services = all(".service")
-  services.forEach((service) => {
-    service.addEventListener("pointerenter", widen)
-    service.addEventListener("pointerleave", narrow)
+  // Hoverable text rolls over: each letter slides up and its copy follows it
+  // in from below, one letter after the next.
+  const rolls = all(".roll").map((text) => {
+    const host = text.closest<HTMLElement>("button, a, .service") ?? text
+    const letters = all(".roll-letter", text)
+    const over = () =>
+      gsap.to(letters, {
+        yPercent: -100,
+        duration: 0.5,
+        ease: "power3.out",
+        stagger: { each: 0.018, from: "start" },
+        overwrite: true
+      })
+    const out = () =>
+      gsap.to(letters, {
+        yPercent: 0,
+        duration: 0.45,
+        ease: "power3.out",
+        stagger: { each: 0.014, from: "end" },
+        overwrite: true
+      })
+    host.addEventListener("pointerenter", over)
+    host.addEventListener("pointerleave", out)
+    return () => {
+      host.removeEventListener("pointerenter", over)
+      host.removeEventListener("pointerleave", out)
+    }
   })
 
   // The part leans a little toward the pointer.
@@ -382,8 +391,7 @@ export const choreograph = (
     // not tweened: a tween remembers where it started from, and the same
     // moment could then look different going back than it did going forward.
     const sineInOut = gsap.parseEase("sine.inOut")
-    const powerIn = gsap.parseEase("power3.in")
-    const powerOut = gsap.parseEase("power3.out")
+    const powerInOut = gsap.parseEase("power2.inOut")
     const part = (from: number, length: number, at: number) =>
       gsap.utils.clamp(0, 1, (at - from) / length)
     const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -413,13 +421,14 @@ export const choreograph = (
         rig.x = mix(here.x, 0, t)
         rig.y = mix(here.y, 0, t)
         rig.endOn = mix(here.endOn, 1, t)
-        rig.scale = at < 0.3 ? mix(here.scale, 0.85, t) : mix(0.85, 7.5, powerIn(part(0.3, 0.46, at)))
+        // The same curve in and out, so it reads the same in both directions.
+        rig.scale = at < 0.3 ? mix(here.scale, 0.85, t) : mix(0.85, 7.5, powerInOut(part(0.3, 0.42, at)))
         rig.profile = i
         rig.spin = i * 2
         rig.opacity = 1 - part(0.55, 0.14, at)
       } else {
         // The next piece arrives from close up and settles in its place.
-        const t = powerOut(part(0.7, 0.3, at))
+        const t = sineInOut(part(0.7, 0.3, at))
         rig.x = mix(next.x * 0.6, next.x, t)
         rig.y = mix(next.y * 0.6, next.y, t)
         rig.scale = mix(3.2, next.scale, t)
@@ -441,7 +450,7 @@ export const choreograph = (
         master.fromTo(
           grounds[i + 1]!,
           { clipPath: "circle(0% at 50% 50%)" },
-          { clipPath: "circle(72% at 50% 50%)", duration: 0.46, ease: "power3.in" },
+          { clipPath: "circle(72% at 50% 50%)", duration: 0.42, ease: "power2.inOut" },
           start + 0.3
         )
         revealAt.push(start + 0.68)
@@ -477,7 +486,8 @@ export const choreograph = (
           reveals[i]!.timeScale(1).play()
         } else if (!past && shown[i]) {
           shown[i] = false
-          reveals[i]!.timeScale(2.4).reverse()
+          // Back out at the pace it came in.
+          reveals[i]!.timeScale(1).reverse()
         }
       })
       // Bodies overlap, so only the panel in view may take the pointer.
@@ -661,10 +671,7 @@ export const choreograph = (
       window.removeEventListener("pointerup", releaseCursor)
       window.removeEventListener("pointermove", follow)
       window.removeEventListener("resize", refit)
-      services.forEach((service) => {
-        service.removeEventListener("pointerenter", widen)
-        service.removeEventListener("pointerleave", narrow)
-      })
+      rolls.forEach((remove) => remove())
     }
   }
 }

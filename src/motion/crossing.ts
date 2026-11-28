@@ -62,6 +62,8 @@ export const paintPanel = (body: HTMLElement, stage: HTMLElement, canvas: HTMLCa
     if (node instanceof Text) {
       const text = node.data
       if (text.trim() === "" || node.parentElement === null) continue
+      // Rolling text keeps a hidden whole copy for screen readers. Its letters are drawn instead.
+      if (node.parentElement.classList.contains("roll-words")) continue
       const style = getComputedStyle(node.parentElement)
       const outlined = !visible(style.color)
       context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
@@ -117,15 +119,16 @@ export const paintPanel = (body: HTMLElement, stage: HTMLElement, canvas: HTMLCa
       continue
     }
     if (node instanceof SVGElement) {
-      if (node.classList.contains("cross")) {
+      const path = node.classList.contains("piece-mark") ? node.querySelector("path") : null
+      if (path !== null) {
+        // The piece outline, scaled from its 100 by 120 box to where it sits.
+        context.save()
+        context.translate(x, y)
+        context.scale(box.width / 100, box.height / 120)
         context.strokeStyle = getComputedStyle(node).stroke
-        context.lineWidth = 2
-        context.beginPath()
-        context.moveTo(x + 3, y + 3)
-        context.lineTo(x + box.width - 3, y + box.height - 3)
-        context.moveTo(x + box.width - 3, y + 3)
-        context.lineTo(x + 3, y + box.height - 3)
-        context.stroke()
+        context.lineWidth = 3
+        context.stroke(new Path2D(path.getAttribute("d") ?? ""))
+        context.restore()
       }
       continue
     }
