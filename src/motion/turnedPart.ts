@@ -69,6 +69,8 @@ interface Piece {
   readonly wide?: Points
   /** How far forward the section sits. */
   readonly lean?: Points
+  /** How much the section tips: below 0, its front edge drops. */
+  readonly tilt?: Points
   readonly cut?: (t: number, angle: number) => number
 }
 
@@ -124,17 +126,25 @@ const pieces: ReadonlyArray<Piece> = [
         smooth(-0.2, 0.5, Math.cos(angle))
   },
   // Knight: the one piece a lathe cannot make. Seen from the side it is a
-  // chest, a neck that curves back to the crest, and a head that reaches
-  // forward to the nose, with ears on top. `deep` and `lean` are that outline:
-  // half the distance from back to front, and the middle of it.
+  // chest, a neck that arches back to the crest, and a head that reaches
+  // forward and down to the nose, with ears on top. `deep` and `lean` are that
+  // outline: half the distance from back to front, and the middle of it.
+  // `tilt` tips the slices of the head forward, so the face slopes down to
+  // the muzzle the way a horse's does.
   {
-    height: 0.82,
-    deep: [...foot(1).slice(0, 4), [0.11, 0.36], [0.2, 0.3], [0.3, 0.3], [0.36, 0.25], [0.45, 0.23], [0.55, 0.23], [0.65, 0.24], [0.72, 0.3], [0.76, 0.39], [0.81, 0.38], [0.85, 0.28], [0.89, 0.15], [0.93, 0.08], [0.97, 0.04], [1, 0.01]],
+    height: 0.88,
+    deep: [...foot(1).slice(0, 4), [0.11, 0.36], [0.2, 0.3], [0.3, 0.31], [0.36, 0.28], [0.45, 0.295], [0.54, 0.29], [0.62, 0.285], [0.68, 0.3], [0.74, 0.405], [0.8, 0.47], [0.85, 0.44], [0.885, 0.33], [0.91, 0.185], [0.935, 0.12], [0.97, 0.09], [1, 0.06]],
     wide: [
-      ...foot(1), [0.2, 0.3], [0.3, 0.28], [0.4, 0.19], [0.55, 0.15], [0.7, 0.14],
-      [0.78, 0.1], [0.83, 0.09], [0.89, 0.12], [0.94, 0.1], [1, 0.03]
+      ...foot(1), [0.2, 0.3], [0.3, 0.29], [0.4, 0.21], [0.55, 0.17], [0.68, 0.16],
+      [0.76, 0.15], [0.84, 0.12], [0.9, 0.14], [0.94, 0.17], [0.98, 0.14], [1, 0.1]
     ],
-    lean: [[0, 0], [0.11, 0.0], [0.2, 0.0], [0.3, 0.0], [0.36, -0.01], [0.45, -0.07], [0.55, -0.11], [0.65, -0.1], [0.72, 0.0], [0.76, 0.13], [0.81, 0.18], [0.85, 0.14], [0.89, 0.05], [0.93, -0.02], [0.97, -0.04], [1, -0.05]]
+    lean: [[0, 0], [0.11, 0.0], [0.2, 0.0], [0.3, 0.0], [0.36, 0.02], [0.45, 0.045], [0.54, 0.01], [0.62, -0.045], [0.68, -0.06], [0.74, 0.055], [0.8, 0.17], [0.85, 0.22], [0.885, 0.17], [0.91, 0.035], [0.935, -0.04], [0.97, -0.07], [1, -0.09]],
+    tilt: [[0, 0], [0.62, 0], [0.72, -0.5], [0.89, -0.5], [0.93, 0], [1, 0.15]],
+    cut: (t, angle) =>
+      // A mane: a ridge down the back of the neck.
+      (1 + 0.2 * smooth(0.4, 0.55, t) * smooth(0.9, 0.82, t) * smooth(0.8, 1, -Math.cos(angle))) *
+      // Two ears: above the head, the middle is pinched away, front and back.
+      (1 - smooth(0.905, 0.935, t) * (0.85 - 0.85 * Math.pow(Math.abs(Math.sin(angle)), 3)))
   },
   // Pawn: a short stem, a collar, and a ball.
   {
@@ -156,6 +166,7 @@ const shaped = pieces.map((piece) => {
   const depth = new Float32Array(ALONG + 1)
   const width = new Float32Array(ALONG + 1)
   const lean = new Float32Array(ALONG + 1)
+  const tilt = new Float32Array(ALONG + 1)
   for (let i = 0; i <= ALONG; i++) {
     const t = i / ALONG
     // Close both ends, so the piece is a solid.
@@ -163,6 +174,7 @@ const shaped = pieces.map((piece) => {
     depth[i] = along(piece.deep, t) * closed
     width[i] = Math.min(depth[i]!, piece.wide === undefined ? 9 : along(piece.wide, t) * closed)
     lean[i] = piece.lean === undefined ? 0 : along(piece.lean, t)
+    tilt[i] = piece.tilt === undefined ? 0 : along(piece.tilt, t)
   }
   // Take the hard corners off, the way a tool with a radius would.
   const soften = (values: Float32Array) => {
@@ -176,6 +188,7 @@ const shaped = pieces.map((piece) => {
   soften(depth)
   soften(width)
   soften(lean)
+  soften(tilt)
   const points = new Float32Array((AROUND + 1) * (ALONG + 1) * 3)
   for (let i = 0; i <= ALONG; i++) {
     const t = i / ALONG
@@ -183,8 +196,9 @@ const shaped = pieces.map((piece) => {
       const angle = (j / AROUND) * Math.PI * 2
       const cut = piece.cut === undefined ? 1 : piece.cut(t, angle)
       const k = (i * (AROUND + 1) + j) * 3
-      points[k] = Math.cos(angle) * depth[i]! * cut + lean[i]!
-      points[k + 1] = (t - 0.5) * LENGTH * piece.height
+      const forward = Math.cos(angle) * depth[i]! * cut
+      points[k] = forward + lean[i]!
+      points[k + 1] = (t - 0.5) * LENGTH * piece.height + forward * tilt[i]!
       points[k + 2] = Math.sin(angle) * width[i]! * cut
     }
   }
