@@ -245,15 +245,15 @@ export const App = Html.component({
       h.div.class("panel-bg"),
       h.div.class("panel-body").children(
       h.div.class("work-head").children(
-        h.div.children(mark(2), h.h2.children(...lines("Selected work"))),
+        h.div.children(mark(2), h.h2.children(...lines("Case studies"))),
         h.div.class("work-controls").attr("data-r", "fade").children(
           h.p.class("count").attr("aria-live", "polite").children(
             h.span.class("count-now").children(String(model.work + 1)),
             ` of ${work.length}`
           ),
-          stepButton("Previous project", LEFT, AppMessage.ClickedWorkStep({ by: -1 }), model.work === 0),
+          stepButton("Previous case study", LEFT, AppMessage.ClickedWorkStep({ by: -1 }), model.work === 0),
           stepButton(
-            "Next project",
+            "Next case study",
             RIGHT,
             AppMessage.ClickedWorkStep({ by: 1 }),
             model.work === work.length - 1
@@ -270,7 +270,16 @@ export const App = Html.component({
               h.div.class("work-caption").attr("data-r", "fade").children(
                 h.h3.children(project.name),
                 h.p.children(project.client),
-                h.p.class("year").children(project.year)
+                // A live project links to the real site. The rest say what they are.
+                project.live === undefined
+                  ? h.p.class("work-state").children("Proposal")
+                  : h.a
+                    .class("work-state is-live")
+                    .attr("href", project.live)
+                    .attr("target", "_blank")
+                    .attr("rel", "noopener")
+                    .attr("aria-label", `${project.name}, open the live site`)
+                    .children(h.span.class("live-dot").attr("aria-hidden", "true"), roll("Live site"))
               )
             )
           )

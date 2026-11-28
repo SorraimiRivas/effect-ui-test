@@ -560,11 +560,31 @@ h3 {
   font-size: 0.9375rem;
 }
 
-.work-caption .year {
+.work-caption .work-state {
   grid-column: 2;
   grid-row: 1;
   align-self: center;
-  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--dim);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.work-caption .work-state.is-live {
+  color: var(--chalk);
+  cursor: pointer;
+}
+
+/* A small lamp: this one is running in the world. */
+.live-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #5fd38a;
+  box-shadow: 0 0 0 0.2rem rgb(95 211 138 / 0.18);
 }
 
 /* ---- process -------------------------------------------------------------------- */
@@ -1074,6 +1094,10 @@ h3 {
   .work-viewport .work-track,
   .work-viewport .work-track:active {
     cursor: none;
+  }
+
+  .work-viewport .work-state.is-live {
+    cursor: pointer;
   }
 
   .cursor {

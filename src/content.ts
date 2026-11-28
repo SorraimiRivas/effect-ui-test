@@ -31,50 +31,45 @@ export const services = [
   }
 ] as const
 
-export const work = [
+/**
+ * Case studies: real projects. A project that is live carries the address of
+ * the real site, and its card links there.
+ */
+export const work: ReadonlyArray<{
+  readonly image: string
+  readonly alt: string
+  readonly name: string
+  readonly client: string
+  readonly live?: string
+}> = [
   {
-    image: "img/work-ledger.jpg",
-    alt: "Ledger's overview screen: settled volume, a latency histogram and recent payments",
-    name: "Ledger",
-    client: "Payments analytics for Norrvik Bank",
-    year: "2026"
+    image: "img/case-azenta.jpg",
+    alt: "Azenta's landing page: a dark green hero that reads Vende, cuadra y cobra. Sin libreta.",
+    name: "Azenta",
+    client: "Point of sale, stock and store credit for Dominican shops",
+    live: "https://www.azentapp.com/"
   },
   {
-    image: "img/work-tide.jpg",
-    alt: "Tide's forecast screen: wave height, a tide curve and a small craft warning",
-    name: "Tide",
-    client: "Marine forecasts for Kustwacht crews",
-    year: "2025"
+    image: "img/case-kasara.jpg",
+    alt: "Kasara Cargo's home page: a container ship at sea under the line Logística inteligente, entrega confiable.",
+    name: "Kasara Cargo",
+    client: "A new site for a customs and freight agent in Santo Domingo",
+    live: "https://kasarard.com.do/"
   },
   {
-    image: "img/work-fieldbook.jpg",
-    alt: "Fieldbook's parcel map with a sowing and harvest timeline",
-    name: "Fieldbook",
-    client: "Crop planning for Aardig Farms",
-    year: "2025"
+    image: "img/case-fungi.jpg",
+    alt: "Fungi's landing page: AI-augmented QA excellence, above a code editor and a test runner",
+    name: "Fungi",
+    client: "Senior QA engineers working alongside AI, sold as a service",
+    live: "https://fungitech.com.do/"
   },
   {
-    image: "img/work-relay.jpg",
-    alt: "Relay's route map with a list of late and on-time trucks",
-    name: "Relay",
-    client: "Dispatch engine for Vlot Logistics",
-    year: "2024"
-  },
-  {
-    image: "img/work-harbor.jpg",
-    alt: "Harbor's weekly berth schedule",
-    name: "Harbor",
-    client: "Berth booking for Port of Maas",
-    year: "2024"
-  },
-  {
-    image: "img/work-nocturne.jpg",
-    alt: "Nocturne's month of night shifts, with one shift still open",
-    name: "Nocturne",
-    client: "Night-shift rostering for Sint Lucas",
-    year: "2023"
+    image: "img/case-edesur.jpg",
+    alt: "Two screens of the Edesur Móvil redesign: the bill on the home screen, and a claim being tracked in dark mode",
+    name: "Edesur Móvil",
+    client: "An audit of a power utility's app, and a proposal to rebuild it"
   }
-] as const
+]
 
 export const steps = [
   {

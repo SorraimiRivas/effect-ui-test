@@ -135,7 +135,7 @@ export const choreograph = (
         .fromTo(
           all("[data-r=card] img", body),
           { scale: 1.4 },
-          { scale: 1.12, duration: 1.6, stagger: 0.08 },
+          { scale: 1.04, duration: 1.6, stagger: 0.08 },
           0.2
         )
     }
@@ -200,7 +200,8 @@ export const choreograph = (
     workCards.forEach((card, index) => {
       const box = card.getBoundingClientRect()
       const offset = (box.left + box.width / 2 - middle) / viewport.clientWidth
-      gsap.set(workImages[index]!, { xPercent: gsap.utils.clamp(-9, 9, offset * -9) })
+      // A small slide: these are screenshots, and their edges carry words.
+      gsap.set(workImages[index]!, { xPercent: gsap.utils.clamp(-1.8, 1.8, offset * -1.8) })
     })
   }
   const dragging = () => {
@@ -261,6 +262,11 @@ export const choreograph = (
   }
   const overCarousel = (event: PointerEvent) => {
     if (event.pointerType !== "mouse") return
+    // Over a link to a live site the label steps back, so the link can be seen and pressed.
+    if ((event.target as Element).closest(".work-state.is-live") !== null) {
+      hideCursor()
+      return
+    }
     // The panel can arrive under a pointer that never moved onto it.
     showCursor(event)
     cursorX(event.clientX)
