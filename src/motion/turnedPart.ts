@@ -1,5 +1,5 @@
 /**
- * The three.js side: one steel part, turned on a lathe, drawn by a WebGPU
+ * The three.js side: one steel chess piece, turned on a lathe, drawn by a WebGPU
  * renderer on a transparent canvas that sits between each panel's ground and
  * its words. Its shape and place come from `rig`, which the scroll timeline
  * drives. Nothing here knows about GSAP or Effect UI.
@@ -37,40 +37,159 @@ const AROUND = 96
 const ALONG = 180
 const LENGTH = 2.4
 
-const bump = (t: number, at: number, width: number) =>
-  Math.exp(-(((t - at) / width) ** 2))
 const smooth = (edge0: number, edge1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)))
   return t * t * (3 - 2 * t)
 }
 
-/** Radius along the axis, t from 0 (bottom) to 1 (top). One per panel. */
-const profiles: ReadonlyArray<(t: number) => number> = [
-  // A baluster: foot, belly, collar, cap.
-  (t) =>
-    0.2 + 0.5 * bump(t, 0.04, 0.05) + 0.4 * bump(t, 0.33, 0.14) +
-    0.2 * bump(t, 0.66, 0.035) + 0.34 * bump(t, 0.9, 0.07),
-  // A finned heat sink.
-  (t) => 0.26 + 0.44 * smooth(0.3, 0.5, Math.abs(((t * 8) % 1) - 0.5) * 2),
-  // A capsule.
-  (t) => 0.6 * Math.pow(1 - Math.pow(Math.abs(2 * t - 1), 3.2), 0.5),
-  // A lead screw with a collar at each end.
-  (t) =>
-    0.3 + 0.09 * Math.sin(t * Math.PI * 2 * 15) + 0.34 * bump(t, 0.06, 0.035) +
-    0.34 * bump(t, 0.94, 0.035),
-  // A bobbin.
-  (t) => 0.2 + 0.62 * Math.pow(Math.abs(2 * t - 1), 2.4),
-  // A flywheel: a hub, a web, a heavy rim.
-  (t) => 0.22 + 1.0 * bump(t, 0.5, 0.06) + 0.12 * bump(t, 0.5, 0.2)
+/** Reads a value off a list of [height, value] points, in straight lines. */
+type Points = ReadonlyArray<readonly [number, number]>
+const along = (points: Points, t: number) => {
+  for (let i = 1; i < points.length; i++) {
+    const [t1, v1] = points[i]!
+    if (t <= t1) {
+      const [t0, v0] = points[i - 1]!
+      return t1 === t0 ? v1 : v0 + (v1 - v0) * ((t - t0) / (t1 - t0))
+    }
+  }
+  return points[points.length - 1]![1]
+}
+
+/**
+ * A chess piece. Most of each one is turned: a radius for every height. What a
+ * lathe cannot cut is added on top: `deep` and `wide` make the section an oval,
+ * `lean` moves it forward, and `cut` changes the radius around the piece.
+ */
+interface Piece {
+  /** Its height beside the king's. */
+  readonly height: number
+  /** Half its depth, front to back, at each height from foot (0) to top (1). */
+  readonly deep: Points
+  /** Half its width. Left out, the piece is round. */
+  readonly wide?: Points
+  /** How far forward the section sits. */
+  readonly lean?: Points
+  readonly cut?: (t: number, angle: number) => number
+}
+
+// The foot every Staunton piece stands on.
+const foot = (size: number): Points => [
+  [0, 0.5 * size], [0.045, 0.5 * size], [0.06, 0.43 * size], [0.085, 0.45 * size],
+  [0.11, 0.36 * size]
 ]
 
-const sampled = profiles.map((profile) =>
-  Float32Array.from({ length: ALONG + 1 }, (_, i) => {
+/** One per panel, from the most important piece down. */
+const pieces: ReadonlyArray<Piece> = [
+  // King: a long stem, a collar, a flared crown, and a cross.
+  {
+    height: 1,
+    deep: [
+      ...foot(1.04), [0.2, 0.25], [0.42, 0.17], [0.58, 0.15], [0.6, 0.29], [0.625, 0.29],
+      [0.64, 0.2], [0.66, 0.23], [0.8, 0.33], [0.83, 0.33], [0.845, 0.2], [0.87, 0.1],
+      [0.885, 0.05], [0.925, 0.05], [0.93, 0.15], [0.96, 0.15], [0.965, 0.05], [1, 0.05]
+    ],
+    // The cross is flat.
+    wide: [[0, 9], [0.875, 9], [0.89, 0.035], [1, 0.035]]
+  },
+  // Queen: slimmer, with a coronet of points and a ball on top.
+  {
+    height: 0.94,
+    deep: [
+      ...foot(1), [0.2, 0.24], [0.42, 0.16], [0.6, 0.14], [0.62, 0.27], [0.645, 0.27],
+      [0.66, 0.18], [0.7, 0.2], [0.86, 0.34], [0.885, 0.33], [0.895, 0.2], [0.92, 0.16],
+      [0.935, 0.07], [0.955, 0.085], [0.985, 0.06], [1, 0.02]
+    ],
+    cut: (t, angle) =>
+      1 + 0.16 * smooth(0.83, 0.87, t) * smooth(0.9, 0.885, t) * Math.cos(angle * 8)
+  },
+  // Rook: a tower with battlements.
+  {
+    height: 0.7,
+    deep: [
+      ...foot(1.02), [0.22, 0.31], [0.66, 0.26], [0.69, 0.37], [0.76, 0.39], [1, 0.39]
+    ],
+    cut: (t, angle) =>
+      1 - 0.3 * smooth(0.86, 0.88, t) * smooth(0.25, 0.45, Math.cos(angle * 6))
+  },
+  // Bishop: a mitre with a cut across it.
+  {
+    height: 0.86,
+    deep: [
+      ...foot(0.96), [0.2, 0.22], [0.42, 0.14], [0.58, 0.13], [0.6, 0.26], [0.625, 0.26],
+      [0.64, 0.15], [0.7, 0.2], [0.78, 0.22], [0.86, 0.16], [0.93, 0.05], [0.945, 0.07],
+      [0.975, 0.06], [1, 0.02]
+    ],
+    cut: (t, angle) =>
+      1 - 0.3 * smooth(0.02, 0.008, Math.abs(t - 0.83 - 0.06 * Math.cos(angle))) *
+        smooth(-0.2, 0.5, Math.cos(angle))
+  },
+  // Knight: the one piece a lathe cannot make. Seen from the side it is a
+  // chest, a neck that curves back to the crest, and a head that reaches
+  // forward to the nose, with ears on top. `deep` and `lean` are that outline:
+  // half the distance from back to front, and the middle of it.
+  {
+    height: 0.82,
+    deep: [...foot(1).slice(0, 4), [0.11, 0.36], [0.2, 0.3], [0.3, 0.3], [0.36, 0.25], [0.45, 0.23], [0.55, 0.23], [0.65, 0.24], [0.72, 0.3], [0.76, 0.39], [0.81, 0.38], [0.85, 0.28], [0.89, 0.15], [0.93, 0.08], [0.97, 0.04], [1, 0.01]],
+    wide: [
+      ...foot(1), [0.2, 0.3], [0.3, 0.28], [0.4, 0.19], [0.55, 0.15], [0.7, 0.14],
+      [0.78, 0.1], [0.83, 0.09], [0.89, 0.12], [0.94, 0.1], [1, 0.03]
+    ],
+    lean: [[0, 0], [0.11, 0.0], [0.2, 0.0], [0.3, 0.0], [0.36, -0.01], [0.45, -0.07], [0.55, -0.11], [0.65, -0.1], [0.72, 0.0], [0.76, 0.13], [0.81, 0.18], [0.85, 0.14], [0.89, 0.05], [0.93, -0.02], [0.97, -0.04], [1, -0.05]]
+  },
+  // Pawn: a short stem, a collar, and a ball.
+  {
+    height: 0.6,
+    deep: [
+      ...foot(0.92), [0.22, 0.24], [0.5, 0.15], [0.6, 0.14], [0.62, 0.27], [0.655, 0.27],
+      [0.67, 0.13],
+      // The ball, as points on a circle.
+      ...Array.from({ length: 13 }, (_, i): readonly [number, number] => {
+        const turn = (i / 12) * Math.PI
+        return [0.835 - 0.165 * Math.cos(turn), Math.max(0.02, 0.235 * Math.sin(turn))]
+      })
+    ]
+  }
+]
+
+/** Every vertex of every piece, worked out once. Blending two is then a mix. */
+const shaped = pieces.map((piece) => {
+  const depth = new Float32Array(ALONG + 1)
+  const width = new Float32Array(ALONG + 1)
+  const lean = new Float32Array(ALONG + 1)
+  for (let i = 0; i <= ALONG; i++) {
     const t = i / ALONG
-    // Close both ends, so the part is a solid.
-    return profile(t) * smooth(0, 0.012, t) * smooth(1, 0.988, t)
-  })
-)
+    // Close both ends, so the piece is a solid.
+    const closed = smooth(0, 0.01, t) * smooth(1, 0.99, t)
+    depth[i] = along(piece.deep, t) * closed
+    width[i] = Math.min(depth[i]!, piece.wide === undefined ? 9 : along(piece.wide, t) * closed)
+    lean[i] = piece.lean === undefined ? 0 : along(piece.lean, t)
+  }
+  // Take the hard corners off, the way a tool with a radius would.
+  const soften = (values: Float32Array) => {
+    for (let pass = 0; pass < 2; pass++) {
+      const before = values.slice()
+      for (let i = 1; i < ALONG; i++) {
+        values[i] = (before[i - 1]! + before[i]! * 2 + before[i + 1]!) / 4
+      }
+    }
+  }
+  soften(depth)
+  soften(width)
+  soften(lean)
+  const points = new Float32Array((AROUND + 1) * (ALONG + 1) * 3)
+  for (let i = 0; i <= ALONG; i++) {
+    const t = i / ALONG
+    for (let j = 0; j <= AROUND; j++) {
+      const angle = (j / AROUND) * Math.PI * 2
+      const cut = piece.cut === undefined ? 1 : piece.cut(t, angle)
+      const k = (i * (AROUND + 1) + j) * 3
+      points[k] = Math.cos(angle) * depth[i]! * cut + lean[i]!
+      points[k + 1] = (t - 0.5) * LENGTH * piece.height
+      points[k + 2] = Math.sin(angle) * width[i]! * cut
+    }
+  }
+  return points
+})
 
 export const createTurnedPart = async (
   canvas: HTMLCanvasElement
@@ -126,34 +245,38 @@ export const createTurnedPart = async (
   geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2))
   geometry.setIndex(indices)
 
-  const radii = new Float32Array(ALONG + 1)
   let turned = -1
   const turn = (profile: number) => {
-    const clamped = Math.min(sampled.length - 1, Math.max(0, profile))
-    const from = sampled[Math.floor(clamped)]!
-    const to = sampled[Math.ceil(clamped)]!
+    const clamped = Math.min(shaped.length - 1, Math.max(0, profile))
+    const from = shaped[Math.floor(clamped)]!
+    const to = shaped[Math.ceil(clamped)]!
     const mix = clamped - Math.floor(clamped)
-    for (let i = 0; i <= ALONG; i++) {
-      radii[i] = from[i]! + (to[i]! - from[i]!) * mix
+    for (let k = 0; k < positions.length; k++) {
+      positions[k] = from[k]! + (to[k]! - from[k]!) * mix
     }
-    const dy = LENGTH / ALONG
+    // A normal from the two directions the surface runs in: around and along.
+    const ring = AROUND + 1
     for (let i = 0; i <= ALONG; i++) {
-      const radius = radii[i]!
-      const slope = (radii[Math.min(ALONG, i + 1)]! - radii[Math.max(0, i - 1)]!) /
-        (2 * dy)
-      const inverse = 1 / Math.hypot(1, slope)
-      const y = (i / ALONG - 0.5) * LENGTH
       for (let j = 0; j <= AROUND; j++) {
-        const angle = (j / AROUND) * Math.PI * 2
-        const k = (i * (AROUND + 1) + j) * 3
-        const cos = Math.cos(angle)
-        const sin = Math.sin(angle)
-        positions[k] = cos * radius
-        positions[k + 1] = y
-        positions[k + 2] = sin * radius
-        normals[k] = cos * inverse
-        normals[k + 1] = -slope * inverse
-        normals[k + 2] = sin * inverse
+        const k = (i * ring + j) * 3
+        // The seam joins column 0 to the last column, so its neighbours wrap.
+        const left = (i * ring + (j === 0 ? AROUND - 1 : j - 1)) * 3
+        const right = (i * ring + (j === AROUND ? 1 : j + 1)) * 3
+        const below = (Math.max(0, i - 1) * ring + j) * 3
+        const above = (Math.min(ALONG, i + 1) * ring + j) * 3
+        const ax = positions[right]! - positions[left]!
+        const ay = positions[right + 1]! - positions[left + 1]!
+        const az = positions[right + 2]! - positions[left + 2]!
+        const bx = positions[above]! - positions[below]!
+        const by = positions[above + 1]! - positions[below + 1]!
+        const bz = positions[above + 2]! - positions[below + 2]!
+        const nx = by * az - bz * ay
+        const ny = bz * ax - bx * az
+        const nz = bx * ay - by * ax
+        const length = Math.hypot(nx, ny, nz) || 1
+        normals[k] = nx / length
+        normals[k + 1] = ny / length
+        normals[k + 2] = nz / length
       }
     }
     geometry.attributes.position!.needsUpdate = true

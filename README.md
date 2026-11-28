@@ -66,7 +66,7 @@ that was asked for.
 | --- | --- |
 | [`src/App.ts`](src/App.ts) | The page, in Effect UI. The Model holds what the interface decides: which project is in view, which photo is on top, whether the menu is open, where a link wants to travel. |
 | [`src/motion/choreography.ts`](src/motion/choreography.ts) | Every animation, in GSAP: the scroll route, the reveals, the draggable work carousel, the photo deck, the menu. |
-| [`src/motion/turnedPart.ts`](src/motion/turnedPart.ts) | The steel part, in three.js. Six profiles, one per panel, blended as the route moves. |
+| [`src/motion/turnedPart.ts`](src/motion/turnedPart.ts) | The steel chess piece, in three.js. Six pieces, one per panel from the king down to the pawn, blended as the route moves. |
 | [`src/motion/crossing.ts`](src/motion/crossing.ts) | The long jump: paints the two pages and holds the numbers the particles are drawn from. |
 | [`src/motion/rig.ts`](src/motion/rig.ts) | One plain object. GSAP tweens its numbers and three.js reads them every frame. This is the whole bridge between the two. |
 | [`src/content.ts`](src/content.ts) | The words and the pictures. |

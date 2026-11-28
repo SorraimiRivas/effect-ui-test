@@ -57,11 +57,11 @@ const route: ReadonlyArray<Transition> = ["iris", "wipe", "iris", "wipe", "iris"
 /** Where the part rests on each panel. */
 const poses = [
   { x: 0.5, y: -0.04, scale: 1.12, endOn: 0 },
-  { x: -0.52, y: -0.02, scale: 1, endOn: 0 },
-  { x: 0.2, y: 0.7, scale: 0.36, endOn: 0 },
-  { x: -0.54, y: 0.14, scale: 0.9, endOn: 0 },
-  { x: 0.9, y: -0.08, scale: 1.05, endOn: 0 },
-  { x: 0.94, y: 0.27, scale: 0.95, endOn: 0.86 }
+  { x: -0.52, y: -0.02, scale: 1.05, endOn: 0 },
+  { x: 0.2, y: 0.7, scale: 0.4, endOn: 0 },
+  { x: -0.54, y: 0.14, scale: 0.95, endOn: 0 },
+  { x: 0.1, y: 0.42, scale: 0.7, endOn: 0 },
+  { x: 0.74, y: 0.3, scale: 0.9, endOn: 0 }
 ] as const
 
 const HOLD = 0.55
